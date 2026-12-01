@@ -1,0 +1,9 @@
+digraph usecase { rankdir=LR; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"];
+  renter [label="Renter", shape=box, style="rounded,filled", fillcolor="#ebe7ff"];
+  desk [label="Fleet desk", shape=box, style="rounded,filled", fillcolor="#d9fbef"];
+  node [shape=ellipse, style=filled, fillcolor="white", color="#593bfb"];
+  r1 [label="Search cars and map"]; r2 [label="Quote and book"]; r3 [label="Extend or cancel a trip"]; r4 [label="Review a finished trip"]; r5 [label="Message the desk"];
+  d1 [label="Fleet calendar"]; d2 [label="Pick up and return"]; d3 [label="Counter booking"]; d4 [label="Maintenance and damages"]; d5 [label="Pricing, seasons, promos"]; d6 [label="Reports"];
+  renter -> r1; renter -> r2; renter -> r3; renter -> r4; renter -> r5;
+  desk -> d1; desk -> d2; desk -> d3; desk -> d4; desk -> d5; desk -> d6; desk -> r5;
+}

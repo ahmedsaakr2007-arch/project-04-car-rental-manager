@@ -1,0 +1,6 @@
+digraph act { rankdir=TB; bgcolor="white"; node [fontname="DejaVu Sans", fontsize=11]; edge [fontname="DejaVu Sans", fontsize=9, color="#54657a"]; node [shape=box, style="rounded,filled", fillcolor="white", color="#593bfb"];
+  subgraph cluster_r { label="Renter"; style=filled; fillcolor="#f4f2ff"; a1 [label="Pick dates and a car"]; a2 [label="Choose plan and extras"]; a3 [label="Pay the 20% deposit"]; a7 [label="Rate the trip"]; }
+  subgraph cluster_s { label="System"; style=filled; fillcolor="#effcf7"; b1 [label="Check R1-R4: free car, valid licence"]; b2 [label="Price: season, weekend, promo, tier"]; b3 [label="Create booking and payment"]; b6 [label="Charge late, fuel, km, damage fees"]; }
+  subgraph cluster_d { label="Fleet desk"; style=filled; fillcolor="#fff8e6"; c1 [label="Pick-up check (fuel, km, clean)"]; c2 [label="Return check and settle balance"]; }
+  a1 -> b1 -> b2 -> a2 -> a3 -> b3 -> c1 -> c2 -> b6 -> a7;
+}
