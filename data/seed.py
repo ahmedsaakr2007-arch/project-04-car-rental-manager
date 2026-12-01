@@ -18,7 +18,7 @@ from data.database import Database          # noqa: E402
 from logic.exceptions import ValidationError  # noqa: E402
 from logic.hub import DriveHub, iso          # noqa: E402
 
-BRANCHES = [  # name, city, address, x, y, airport
+BRANCHES = [
     ("Downtown Cairo", "Cairo", "12 Tahrir Square", 52, 44, 0),
     ("Cairo Airport T3", "Cairo", "Terminal 3 arrivals hall", 66, 30, 1),
     ("Alexandria Corniche", "Alexandria", "88 El Corniche Road", 30, 16, 0),
@@ -30,7 +30,7 @@ FEATURES = [("Bluetooth", "phone"), ("Apple CarPlay", "phone"), ("Android Auto",
             ("Sunroof", "sun"), ("GPS navigation", "map"), ("USB charger", "bolt"), ("Child seat ready", "users"), ("Cruise control", "gauge"),
             ("Keyless entry", "key"), ("Pet friendly", "paw"), ("All-wheel drive", "wheel"), ("Leather seats", "star"), ("Lane assist", "shield")]
 
-CARS = [  # make, model, year, body, trans, fuel, seats, doors, price, colour, hex, scene, branch, instant, delivery
+CARS = [
     ("Kia", "Picanto", 2024, "Hatchback", "Automatic", "Petrol", 4, 5, 26, "Sky blue", "#4aa3ff", "city", 0, 1, 1),
     ("Hyundai", "i20", 2023, "Hatchback", "Manual", "Petrol", 5, 5, 30, "Red", "#e5384f", "city", 2, 1, 1),
     ("Toyota", "Yaris", 2024, "Hatchback", "Automatic", "Petrol", 5, 5, 32, "White", "#f4f5f7", "coast", 1, 1, 1),
@@ -66,7 +66,7 @@ PLANS = [("Basic", 0, 1200, "Required by law. Covers third-party damage. You pay
          ("Standard", 9, 500, "Covers the car and glass. You pay the first 500 if the car is damaged."),
          ("Premium", 16, 0, "Zero deductible. Covers the car, glass, tyres and roadside help.")]
 
-RENTERS = [  # name, email, phone, licence, expiry-in-days, age, country, points
+RENTERS = [
     ("Mona Ali", "mona.ali@mail.test", "01012345678", "EG-77120311", 900, 31, "Egypt", 620),
     ("Omar Khaled", "omar.khaled@mail.test", "01123456789", "EG-55482910", 1400, 38, "Egypt", 1740),
     ("Sara Hassan", "sara.hassan@mail.test", "01234567891", "EG-90321877", 600, 27, "Egypt", 80),
@@ -135,8 +135,8 @@ def seed(path: str | None = None, rng_seed: int = 4) -> None:
     db.run("UPDATE customers SET verified = 0 WHERE email = 'tarek.samy@mail.test'")
     db.run("UPDATE customers SET blocked = 1 WHERE email = 'ivan.petrov@mail.test'")
     ok_renters = [r for r in db.rows("SELECT * FROM customers WHERE blocked = 0 AND verified = 1 AND license_expiry > ?", [iso(today + timedelta(days=150))])]
-    workshop_car = cars[7]["id"]           # in the shop now
-    service_car = cars[12]["id"]           # booked service in 3 days
+    workshop_car = cars[7]["id"]
+    service_car = cars[12]["id"]
 
     def at(d: date) -> None:
         hub.clock = lambda: d
@@ -173,7 +173,6 @@ def seed(path: str | None = None, rng_seed: int = 4) -> None:
         finally:
             at(today)
 
-    # guaranteed demo rows first: cars leaving today, one overdue, one coming back today
     for c, (offs, ln, kind) in zip([cars[1], cars[2], cars[4], cars[6]], [(0, 3, "today_out"), (-5, 4, "late"), (-3, 3, "active"), (0, 2, "today_out")]):
         stay(c, today + timedelta(days=offs), ln, kind)
     for car in cars:
@@ -199,7 +198,6 @@ def seed(path: str | None = None, rng_seed: int = 4) -> None:
                 kind = "cancelled" if rnd.random() < 0.05 else "future"
             stay(car, cursor, length, kind)
             cursor += timedelta(days=length)
-    # workshop and service orders
     db.insert("maintenance", {"car_id": workshop_car, "kind": "Brake service", "status": "in_shop", "start_date": iso(today - timedelta(days=1)), "end_date": iso(today + timedelta(days=4)),
                               "cost": 380, "mileage": (db.row("SELECT mileage FROM cars WHERE id = ?", [workshop_car]) or {"mileage": 0})["mileage"], "note": "Front pads and discs"})
     db.update("cars", workshop_car, {"status": "maintenance"})
@@ -210,13 +208,11 @@ def seed(path: str | None = None, rng_seed: int = 4) -> None:
         db.insert("maintenance", {"car_id": c["id"], "kind": rnd.choice(["Regular service", "Tyre change", "Battery check", "Deep clean"]), "status": "done", "start_date": iso(d),
                                   "end_date": iso(d), "cost": rnd.choice([85, 140, 220, 310]), "mileage": c["mileage"], "note": ""})
     db.insert("damages", {"car_id": cars[3]["id"], "booking_id": None, "severity": "minor", "description": "Small scratch on the front bumper", "cost": 90, "status": "open", "reported_on": iso(today - timedelta(days=3))})
-    # favourites and messages
     for r in ok_renters[:6]:
         for c in rnd.sample(cars, 3):
             db.run("INSERT OR IGNORE INTO favorites (customer_id, car_id) VALUES (?, ?)", [r["id"], c["id"]])
     for r in rnd.sample(ok_renters, 4):
         hub.send_message(r["id"], rnd.choice(MESSAGES))
-    # services that were booked automatically in the past are finished by now
     for m in db.rows("SELECT id FROM maintenance WHERE status = 'scheduled' AND end_date < ?", [iso(today)]):
         db.update("maintenance", m["id"], {"status": "done", "cost": rnd.choice([85, 140, 180, 220, 310])})
     at(today)

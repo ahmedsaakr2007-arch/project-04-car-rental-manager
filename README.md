@@ -1,4 +1,12 @@
+# Drivo - Car Rental Manager
 
+Python app for car rental: search, bookings with protection plans, pick-up and return checks, fleet calendar.
+
+## Run
+
+    python app.py
+
+Demo data is created on first run. All names and records in the demo data are made up.
 
 ---
 

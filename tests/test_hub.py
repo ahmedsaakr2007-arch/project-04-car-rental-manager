@@ -43,7 +43,6 @@ class HubTestCase(unittest.TestCase):
     def book(self, start=20, end=23, **kw):
         return self.hub.book(kw.pop("car", self.car), kw.pop("renter", self.renter), d(start), d(end), **kw)
 
-    # R1, R2
     def test_overlap_rejected_but_same_day_turnover_allowed(self):
         self.book(20, 23)
         with self.assertRaises(ValidationError):
@@ -56,7 +55,6 @@ class HubTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.book(20, 55)
 
-    # R3
     def test_young_expired_and_blocked_renters(self):
         young = self.hub.register("Young Driver", "y@mail.test", "01012345679", "EG-7654321", d(900), (date.today() - timedelta(days=365 * 19)).isoformat())["id"]
         with self.assertRaises(ValidationError):
@@ -65,13 +63,11 @@ class HubTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.book()
 
-    # R4
     def test_workshop_blocks_booking(self):
         self.hub.add_maintenance(self.car, "Brakes", d(20), d(22), "", 100)
         with self.assertRaises(ValidationError):
             self.book(21, 24)
 
-    # R5, R8
     def test_weekly_discount_and_protection_plan(self):
         short = self.hub.quote(self.car, d(40), d(43))
         week = self.hub.quote(self.car, d(40), d(48))
@@ -79,7 +75,6 @@ class HubTestCase(unittest.TestCase):
         premium = self.hub.quote(self.car, d(40), d(43), "", None, [], 2)
         self.assertGreater(premium["insurance"], 0)
 
-    # R7
     def test_promo_code(self):
         self.db.insert("promos", {"code": "TEST10", "percent": 10, "start_date": d(-5), "end_date": d(60), "min_days": 2, "uses_left": 1})
         q = self.hub.quote(self.car, d(40), d(43), "TEST10")
@@ -87,7 +82,6 @@ class HubTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.hub.quote(self.car, d(40), d(43), "NOPE")
 
-    # R11, R12
     def test_deposit_and_cancellation(self):
         b = self.book(30, 33)
         self.assertGreater(b["paid"], 0)
@@ -96,7 +90,6 @@ class HubTestCase(unittest.TestCase):
         self.assertEqual(self.hub.booking(b["id"])["status"], "cancelled")
         self.assertTrue(out)
 
-    # R13 to R15
     def test_pickup_and_return_with_fees(self):
         b = self.book(0, 2)
         self.hub.pickup(b["id"], 8, 20000, True, "")
@@ -108,19 +101,16 @@ class HubTestCase(unittest.TestCase):
         self.assertGreater(done["km_fee"], 0)
         self.assertAlmostEqual(done["balance"], 0, places=2)
 
-    # R16
     def test_service_is_booked_after_10000_km(self):
         b = self.book(0, 1)
         self.hub.pickup(b["id"], 8, 20000, True, "")
         self.hub.return_car(b["id"], 8, 26000, True, "", None, "cash")
         self.assertTrue(self.db.rows("SELECT * FROM maintenance WHERE car_id = ?", [self.car]))
 
-    # R17
     def test_major_damage_sends_car_to_workshop(self):
         self.hub.add_damage(self.car, "major", "Engine bay hit", 900)
         self.assertEqual((self.db.row("SELECT status FROM cars WHERE id = ?", [self.car]) or {})["status"], "maintenance")
 
-    # R18
     def test_review_only_after_return_and_once(self):
         b = self.book(0, 1)
         with self.assertRaises(ValidationError):
@@ -131,7 +121,6 @@ class HubTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.hub.add_review(b["id"], 4, "Again")
 
-    # R19
     def test_extend_checks_the_next_booking(self):
         b = self.book(20, 23)
         self.book(25, 27)

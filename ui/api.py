@@ -56,7 +56,6 @@ def build_routes(hub: DriveHub) -> dict[str, Callable[[dict, dict], Any]]:
         "/api/saved": lambda q, b: hub.saved(int(q["cid"])),
         "/api/inbox": lambda q, b: hub.inbox(int(q["cid"])),
         "/api/message": lambda q, b: hub.send_message(int(b["cid"]), b.get("body", ""), "renter", _int(b.get("booking_id"))),
-        # front desk
         "/api/overview": lambda q, b: hub.overview(),
         "/api/grid": lambda q, b: hub.grid(q.get("start", ""), _int(q.get("days"), 21) or 21),
         "/api/bookings": lambda q, b: hub.bookings(q.get("status", ""), q.get("q", "")),

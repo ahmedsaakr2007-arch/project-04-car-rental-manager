@@ -17,7 +17,7 @@ from logic.hub import DriveHub
 
 def get_hub() -> DriveHub:
     db = Database()
-    if not os.path.exists(db.path):        # first run: build and fill the database
+    if not os.path.exists(db.path):
         print("Empty database - loading sample data ...")
         seed(db.path)
     db.connect()

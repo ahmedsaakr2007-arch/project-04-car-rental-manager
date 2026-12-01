@@ -42,7 +42,7 @@ KM_PRICE = 0.25
 FUEL_EIGHTH = 6.0
 LATE_FACTOR = 1.5
 SERVICE_EVERY = 10000
-WEEKEND = (4, 5)          # Friday, Saturday
+WEEKEND = (4, 5)
 PAY_METHODS = ("card", "cash", "wallet")
 
 
@@ -81,7 +81,6 @@ class DriveHub:
         self.db = db
         self.clock = clock or date.today
 
-    # ---------------------------------------------------------------- basics
     def today(self) -> str:
         return iso(self.clock())
 
@@ -110,7 +109,6 @@ class DriveHub:
     def _paid(self, bid: int) -> float:
         return money(self.db.value("SELECT COALESCE(SUM(CASE WHEN kind='refund' THEN -amount ELSE amount END),0) FROM payments WHERE booking_id = ?", [bid]))
 
-    # ------------------------------------------------------------ renters
     def customers(self) -> list[dict[str, Any]]:
         rows = self.db.rows("SELECT * FROM customers ORDER BY name")
         for r in rows:
@@ -156,7 +154,6 @@ class DriveHub:
                   "unread": self.db.value("SELECT COUNT(*) FROM messages WHERE customer_id = ? AND sender = 'desk' AND seen = 0", [cid])})
         return c
 
-    # ------------------------------------------------------------ pricing
     def _season(self, d: date) -> float:
         row = self.db.row("SELECT MAX(multiplier) AS m FROM seasons WHERE start_date <= ? AND end_date >= ?", [iso(d), iso(d)])
         return float(row["m"]) if row and row["m"] else 1.0
@@ -260,7 +257,6 @@ class DriveHub:
                 "per_day": money(total / n), "lines": lines, "plan_id": plan["id"], "promo": promo if promo_row else "",
                 "pickup_branch": pb, "return_branch": rb, "available": free}
 
-    # ------------------------------------------------------------ booking
     def _check_renter(self, c: dict[str, Any], start: date, end: date) -> None:
         if c["blocked"]:
             raise ValidationError("This renter account is blocked")
@@ -382,7 +378,6 @@ class DriveHub:
         self.db.insert("payments", {"booking_id": bid, "amount": amt, "kind": "payment", "method": method if method in PAY_METHODS else "cash", "created_at": self._now()})
         return self.booking(bid)
 
-    # ------------------------------------------------- pick-up and return
     def pickup(self, bid: int, fuel_eighths: Any = 8, mileage: Any = None, clean: bool = True, note: str = "") -> dict[str, Any]:
         b = self._booking(bid)
         car = self._car(b["car_id"])
@@ -438,7 +433,7 @@ class DriveHub:
             if cost < 0:
                 raise ValidationError("Enter a valid amount")
             plan = self.db.row("SELECT deductible FROM insurance_plans WHERE id = ?", [b["insurance_id"]]) or {"deductible": 0}
-            dmg_fee = money(min(cost, plan["deductible"]))     # the protection plan covers the rest
+            dmg_fee = money(min(cost, plan["deductible"]))
             self.db.insert("damages", {"car_id": car["id"], "booking_id": bid, "severity": sev, "description": damage["description"].strip(), "cost": cost,
                                        "status": "charged" if dmg_fee else "open", "reported_on": self.today()})
             if sev == "major":
@@ -488,7 +483,6 @@ class DriveHub:
         self.db.update("bookings", bid, {"car_id": car_id, "pickup_branch": car["branch_id"]})
         return self.booking(bid)
 
-    # ---------------------------------------------------------- reviews etc.
     def add_review(self, bid: int, rating: Any, comment: str = "") -> dict[str, Any]:
         b = self._booking(bid)
         if b["status"] != "returned":
@@ -537,7 +531,6 @@ class DriveHub:
         items = [self.booking(r["id"]) for r in ids]
         return {"upcoming": [b for b in items if b["status"] in LIVE], "past": [b for b in items if b["status"] not in LIVE]}
 
-    # ------------------------------------------------------------ catalogue
     def branches(self) -> list[dict[str, Any]]:
         return self.db.rows("SELECT b.*, (SELECT COUNT(*) FROM cars c WHERE c.branch_id = b.id AND c.status = 'active') AS cars FROM branches b ORDER BY b.id")
 
@@ -633,7 +626,6 @@ class DriveHub:
             d += timedelta(days=1)
         return out
 
-    # ------------------------------------------------------------- desk
     def desk_book(self, p: dict[str, Any]) -> dict[str, Any]:
         cid = p.get("customer_id")
         if not cid:
@@ -705,7 +697,6 @@ class DriveHub:
             c["work"] = self.db.rows("SELECT id, kind, status, start_date, end_date FROM maintenance WHERE car_id = ? AND status != 'done' AND start_date < ? AND end_date >= ?", [c["id"], iso(e), iso(s)])
         return {"start": iso(s), "days": days, "today": self.today(), "cars": cars}
 
-    # ------------------------------------------------------------- fleet
     def fleet(self) -> list[dict[str, Any]]:
         rows = self.db.rows("SELECT c.*, b.name AS branch_name FROM cars c JOIN branches b ON b.id = c.branch_id ORDER BY c.status, c.make, c.model")
         for c in rows:
@@ -774,7 +765,6 @@ class DriveHub:
         self.db.update("cars", car_id, {"status": status})
         return self._car(car_id)
 
-    # --------------------------------------------------------- maintenance
     def maintenance(self) -> dict[str, Any]:
         rows = self.db.rows("SELECT m.*, c.make, c.model, c.plate, c.color_hex FROM maintenance m JOIN cars c ON c.id = m.car_id ORDER BY m.start_date DESC, m.id DESC")
         due = self.db.rows("SELECT id, make, model, plate, mileage, last_service_km, color_hex FROM cars WHERE status != 'retired' AND mileage - last_service_km >= ? ORDER BY mileage - last_service_km DESC", [SERVICE_EVERY - 2000])
@@ -820,7 +810,6 @@ class DriveHub:
             self.db.update("cars", m["car_id"], {"status": "active", "last_service_km": car["last_service_km"] if m["kind"] == "Deep clean" else car["mileage"]})
         return self.db.row("SELECT * FROM maintenance WHERE id = ?", [mid]) or {}
 
-    # -------------------------------------------------------------- damages
     def damages(self) -> list[dict[str, Any]]:
         return self.db.rows("SELECT d.*, c.make, c.model, c.plate, b.code FROM damages d JOIN cars c ON c.id = d.car_id LEFT JOIN bookings b ON b.id = d.booking_id ORDER BY d.id DESC")
 
@@ -845,7 +834,6 @@ class DriveHub:
         self.db.update("damages", did, {"status": status})
         return self.db.row("SELECT * FROM damages WHERE id = ?", [did]) or {}
 
-    # ----------------------------------------------------------- renters (desk)
     def renters_admin(self) -> list[dict[str, Any]]:
         rows = self.db.rows("SELECT cu.*, (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = cu.id AND b.status = 'returned') AS trips, "
                             "(SELECT COALESCE(SUM(total),0) FROM bookings b WHERE b.customer_id = cu.id AND b.status = 'returned') AS spent FROM customers cu ORDER BY cu.name")
@@ -878,7 +866,6 @@ class DriveHub:
         self.db.run("UPDATE messages SET seen = 1 WHERE customer_id = ? AND sender = 'renter'", [cid])
         return self.db.rows("SELECT m.*, b.code FROM messages m LEFT JOIN bookings b ON b.id = m.booking_id WHERE m.customer_id = ? ORDER BY m.id", [cid])
 
-    # -------------------------------------------------------------- pricing
     def pricing(self) -> dict[str, Any]:
         return {"seasons": self.db.rows("SELECT * FROM seasons ORDER BY start_date"), "promos": self.db.rows("SELECT * FROM promos ORDER BY end_date DESC"),
                 "extras": self.db.rows("SELECT * FROM extras ORDER BY id"), "plans": self.db.rows("SELECT * FROM insurance_plans ORDER BY per_day")}
@@ -941,7 +928,6 @@ class DriveHub:
             raise ValidationError("This plan already exists")
         return {"id": self.db.insert("insurance_plans", {"name": name.strip(), "per_day": a, "deductible": d, "description": (description or "").strip()})}
 
-    # --------------------------------------------------------------- reports
     def reviews(self) -> dict[str, Any]:
         rows = self.db.rows("SELECT r.*, c.make, c.model, cu.name FROM reviews r JOIN cars c ON c.id = r.car_id JOIN customers cu ON cu.id = r.customer_id ORDER BY r.id DESC")
         dist = [{"label": str(i), "value": sum(1 for r in rows if r["rating"] == i)} for i in (5, 4, 3, 2, 1)]
