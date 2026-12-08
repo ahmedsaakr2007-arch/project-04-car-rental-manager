@@ -25,15 +25,17 @@ def build_routes(hub: DriveHub) -> dict[str, Callable[[dict, dict], Any]]:
     def explore(q: dict, b: dict) -> Any:
         return hub.explore(_int(q.get("cid")), q.get("start", ""), q.get("end", ""), q.get("body", ""), q.get("trans", ""), q.get("fuel", ""),
                            _int(q.get("seats"), 0) or 0, _num(q.get("max")), q.get("q", ""), q.get("sort", "recommended"), _int(q.get("branch"), 0) or 0,
-                           q.get("instant") == "1")
+                           q.get("instant") == "1", False, q.get("start_time", "09:00"), q.get("end_time", "09:00"))
 
     def quote(q: dict, b: dict) -> Any:
         return hub.quote(int(b["car_id"]), b["start"], b["end"], b.get("promo", ""), _int(b.get("customer_id")), b.get("extras", []),
-                         _int(b.get("insurance_id")), bool(b.get("delivery")), _int(b.get("pickup_branch")), _int(b.get("return_branch")))
+                         _int(b.get("insurance_id")), bool(b.get("delivery")), _int(b.get("pickup_branch")), _int(b.get("return_branch")),
+                         b.get("start_time", "09:00"), b.get("end_time", "09:00"))
 
     def book(q: dict, b: dict) -> Any:
         return hub.book(int(b["car_id"]), int(b["customer_id"]), b["start"], b["end"], b.get("promo", ""), b.get("extras", []), _int(b.get("insurance_id")),
-                        bool(b.get("delivery")), _int(b.get("pickup_branch")), _int(b.get("return_branch")), b.get("method", "card"), "web", b.get("note", ""))
+                        bool(b.get("delivery")), _int(b.get("pickup_branch")), _int(b.get("return_branch")), b.get("method", "card"), "web", b.get("note", ""),
+                        b.get("start_time", "09:00"), b.get("end_time", "09:00"))
 
     return {
         "/api/renters": lambda q, b: hub.customers(),
@@ -48,6 +50,7 @@ def build_routes(hub: DriveHub) -> dict[str, Callable[[dict, dict], Any]]:
         "/api/quote": quote,
         "/api/book": book,
         "/api/booking": lambda q, b: hub.booking(int(q["id"])),
+        "/api/contract": lambda q, b: hub.contract(int(q["id"])),
         "/api/trips": lambda q, b: hub.trips(int(q["cid"])),
         "/api/cancel": lambda q, b: hub.cancel(int(b["id"])),
         "/api/extend": lambda q, b: hub.extend(int(b["id"]), b.get("end", "")),

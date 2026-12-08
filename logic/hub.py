@@ -164,11 +164,6 @@ class DriveHub:
             p *= 1.10
         return money(p)
 
-    def _conflicts(self, car_id: int, start: str, end: str, ignore: int | None = None) -> bool:
-        n = self.db.value("SELECT COUNT(*) FROM bookings WHERE car_id = ? AND status IN ('booked','active') AND start_date < ? AND end_date > ? AND id != ?",
-                          [car_id, end, start, ignore or 0])
-        return bool(n)
-
     def _in_workshop(self, car_id: int, start: str, end: str) -> bool:
         n = self.db.value("SELECT COUNT(*) FROM maintenance WHERE car_id = ? AND status != 'done' AND start_date < ? AND end_date >= ?", [car_id, end, start])
         return bool(n)
@@ -182,10 +177,42 @@ class DriveHub:
             raise ValidationError("A rental lasts 1 to 30 days")
         return s, e, n
 
+    def _times(self, start_time: str, end_time: str) -> tuple[str, str]:
+        """The times of day of a rental, as HH:MM."""
+        out = []
+        for value in (start_time, end_time):
+            v = (value or "").strip() or "09:00"
+            try:
+                datetime.strptime(v, "%H:%M")
+            except ValueError:
+                raise ValidationError("Pick-up and return times look like 09:30") from None
+            out.append(v)
+        return out[0], out[1]
+
+    def _conflict(self, car_id: int, start: str, end: str, ignore: int | None = None,
+                  start_time: str = "09:00", end_time: str = "09:00") -> dict[str, Any] | None:
+        """R1 at the hour: the booking that has the car, if one does."""
+        a = start + " " + start_time
+        b = end + " " + end_time
+        return self.db.row("SELECT bk.*, c.name AS customer_name FROM bookings bk JOIN customers c ON c.id = bk.customer_id "
+                           "WHERE bk.car_id = ? AND bk.status IN ('booked','active') "
+                           "AND (bk.start_date || ' ' || bk.start_time) < ? AND (bk.end_date || ' ' || bk.end_time) > ? AND bk.id != ? "
+                           "ORDER BY bk.start_date, bk.start_time LIMIT 1",
+                           [car_id, b, a, ignore or 0])
+
+    def _conflict_message(self, b: dict[str, Any]) -> str:
+        def short(d: str) -> str:
+            x = parse(d)
+            return f"{x.day} {x.strftime('%b')}"
+        return (f"Dates overlap booking {b['code']} ({b['customer_name']}, "
+                f"{short(b['start_date'])} to {short(b['end_date'])})")
+
     def quote(self, car_id: int, start: str, end: str, promo: str = "", customer_id: int | None = None, extras: list[dict[str, Any]] | None = None,
-              insurance_id: int | None = None, delivery: bool = False, pickup_branch: int | None = None, return_branch: int | None = None) -> dict[str, Any]:
+              insurance_id: int | None = None, delivery: bool = False, pickup_branch: int | None = None, return_branch: int | None = None,
+              start_time: str = "09:00", end_time: str = "09:00") -> dict[str, Any]:
         car = self._car(car_id)
         s, e, n = self._range(start, end)
+        st, et = self._times(start_time, end_time)
         plan = self.db.row("SELECT * FROM insurance_plans WHERE id = ?", [insurance_id]) if insurance_id else self.db.row("SELECT * FROM insurance_plans ORDER BY per_day LIMIT 1")
         if not plan:
             raise ValidationError("Choose a protection plan")
@@ -251,8 +278,8 @@ class DriveHub:
         tax = money(taxable * TAX)
         lines.append({"label": "Taxes (14%)", "amount": tax})
         total = money(taxable + tax)
-        free = not self._conflicts(car_id, iso(s), iso(e)) and not self._in_workshop(car_id, iso(s), iso(e)) and car["status"] == "active"
-        return {"car_id": car_id, "days": n, "start": iso(s), "end": iso(e), "base": base, "discount": money(disc), "insurance": ins, "extras": money(ex_total),
+        free = self._conflict(car_id, iso(s), iso(e), None, st, et) is None and not self._in_workshop(car_id, iso(s), iso(e)) and car["status"] == "active"
+        return {"car_id": car_id, "days": n, "start": iso(s), "end": iso(e), "start_time": st, "end_time": et, "base": base, "discount": money(disc), "insurance": ins, "extras": money(ex_total),
                 "extra_rows": ex_rows, "delivery_fee": money(deliv), "young_fee": young, "tax": tax, "total": total, "deposit": money(total * DEPOSIT_RATE),
                 "per_day": money(total / n), "lines": lines, "plan_id": plan["id"], "promo": promo if promo_row else "",
                 "pickup_branch": pb, "return_branch": rb, "available": free}
@@ -269,24 +296,26 @@ class DriveHub:
 
     def book(self, car_id: int, customer_id: int, start: str, end: str, promo: str = "", extras: list[dict[str, Any]] | None = None,
              insurance_id: int | None = None, delivery: bool = False, pickup_branch: int | None = None, return_branch: int | None = None,
-             method: str = "card", channel: str = "web", note: str = "") -> dict[str, Any]:
+             method: str = "card", channel: str = "web", note: str = "", start_time: str = "09:00", end_time: str = "09:00") -> dict[str, Any]:
         car = self._car(car_id)
         s, e, n = self._range(start, end)
+        st, et = self._times(start_time, end_time)
         if s < self.clock():
             raise ValidationError("Pick-up cannot be in the past")
         cust = self._customer(customer_id)
         self._check_renter(cust, s, e)
         if car["status"] != "active":
             raise ValidationError("This car is not available for rent")
-        if self._conflicts(car_id, iso(s), iso(e)):
-            raise ValidationError("This car is already booked for these dates")
+        clash = self._conflict(car_id, iso(s), iso(e), None, st, et)
+        if clash:
+            raise ValidationError(self._conflict_message(clash))
         if self._in_workshop(car_id, iso(s), iso(e)):
             raise ValidationError("This car is in the workshop on these dates")
-        q = self.quote(car_id, iso(s), iso(e), promo, customer_id, extras, insurance_id, delivery, pickup_branch, return_branch)
+        q = self.quote(car_id, iso(s), iso(e), promo, customer_id, extras, insurance_id, delivery, pickup_branch, return_branch, st, et)
         code = f"DRV-{48000 + self.db.value('SELECT COALESCE(MAX(id),0)+1 FROM bookings', default=1)}"
         bid = self.db.insert("bookings", {
             "code": code, "car_id": car_id, "customer_id": customer_id, "pickup_branch": q["pickup_branch"], "return_branch": q["return_branch"],
-            "start_date": iso(s), "end_date": iso(e), "status": "booked", "insurance_id": q["plan_id"], "promo_code": q["promo"] or None,
+            "start_date": iso(s), "end_date": iso(e), "start_time": st, "end_time": et, "status": "booked", "insurance_id": q["plan_id"], "promo_code": q["promo"] or None,
             "delivery": 1 if delivery else 0, "days": n, "base_total": q["base"], "discount": q["discount"], "extras_total": q["extras"],
             "insurance_total": q["insurance"], "delivery_fee": q["delivery_fee"], "young_fee": q["young_fee"], "tax": q["tax"], "total": q["total"],
             "deposit": q["deposit"], "channel": channel, "note": note.strip(), "created_at": self._now()})
@@ -322,6 +351,24 @@ class DriveHub:
         b["free_cancel"] = b["status"] == "booked" and (parse(b["start_date"]) - self.clock()).days >= 2
         return b
 
+    def contract(self, bid: int) -> dict[str, Any]:
+        """What a rental contract shows: who rents, which car, when, what it costs and the deposit."""
+        b = self.booking(bid)
+        if b["status"] == "cancelled":
+            raise ValidationError("A cancelled booking has no contract")
+        return {"code": b["code"], "issued": self.today(), "status": b["status"],
+                "customer": {"name": b["customer"]["name"], "email": b["customer"]["email"], "phone": b["customer"]["phone"],
+                             "licence": b["customer"]["license_no"], "licence_expiry": b["customer"]["license_expiry"]},
+                "car": {"title": b["car"]["make"] + " " + b["car"]["model"] + " " + str(b["car"]["year"]), "plate": b["car"]["plate"],
+                        "body": b["car"]["body"], "seats": b["car"]["seats"], "transmission": b["car"]["transmission"]},
+                "start_date": b["start_date"], "end_date": b["end_date"], "start_time": b["start_time"], "end_time": b["end_time"],
+                "days": b["days"], "pickup": b["pickup"]["name"], "dropoff": b["dropoff"]["name"], "plan": b["plan"]["name"],
+                "total": b["total"], "deposit": b["deposit"], "paid": b["paid"], "balance": b["balance"],
+                "lines": [{"label": "Base", "amount": b["base_total"]}, {"label": "Discount", "amount": -b["discount"]},
+                          {"label": "Extras", "amount": b["extras_total"]}, {"label": "Protection", "amount": b["insurance_total"]},
+                          {"label": "Delivery", "amount": b["delivery_fee"]}, {"label": "Young driver", "amount": b["young_fee"]},
+                          {"label": "Tax", "amount": b["tax"]}]}
+
     def cancel(self, bid: int) -> dict[str, Any]:
         b = self._booking(bid)
         if b["status"] != "booked":
@@ -351,8 +398,9 @@ class DriveHub:
             raise ValidationError("The new return date must be later")
         if (e - parse(b["start_date"])).days > 30:
             raise ValidationError("A rental lasts 1 to 30 days")
-        if self._conflicts(b["car_id"], b["end_date"], iso(e), ignore=bid):
-            raise ValidationError("This car is already booked for these dates")
+        clash = self._conflict(b["car_id"], b["end_date"], iso(e), ignore=bid, start_time=b["end_time"], end_time=b["end_time"])
+        if clash:
+            raise ValidationError(self._conflict_message(clash))
         if self._in_workshop(b["car_id"], b["end_date"], iso(e)):
             raise ValidationError("This car is in the workshop on these dates")
         car = self._car(b["car_id"])
@@ -476,8 +524,9 @@ class DriveHub:
         car = self._car(car_id)
         if car["status"] != "active":
             raise ValidationError("This car is not available for rent")
-        if self._conflicts(car_id, b["start_date"], b["end_date"], ignore=bid):
-            raise ValidationError("This car is already booked for these dates")
+        clash = self._conflict(car_id, b["start_date"], b["end_date"], ignore=bid, start_time=b["start_time"], end_time=b["end_time"])
+        if clash:
+            raise ValidationError(self._conflict_message(clash))
         if self._in_workshop(car_id, b["start_date"], b["end_date"]):
             raise ValidationError("This car is in the workshop on these dates")
         self.db.update("bookings", bid, {"car_id": car_id, "pickup_branch": car["branch_id"]})
@@ -542,7 +591,8 @@ class DriveHub:
         return self.db.rows("SELECT f.name, f.icon FROM car_features cf JOIN features f ON f.id = cf.feature_id WHERE cf.car_id = ? ORDER BY f.id", [car_id])
 
     def explore(self, cid: int | None = None, start: str = "", end: str = "", body: str = "", transmission: str = "", fuel: str = "", seats: int = 0,
-                max_price: float = 0.0, text: str = "", sort: str = "recommended", branch: int = 0, instant: bool = False, saved_only: bool = False) -> list[dict[str, Any]]:
+                max_price: float = 0.0, text: str = "", sort: str = "recommended", branch: int = 0, instant: bool = False, saved_only: bool = False,
+                start_time: str = "09:00", end_time: str = "09:00") -> list[dict[str, Any]]:
         sql = "SELECT c.*, b.name AS branch_name, b.city AS city, b.map_x AS map_x, b.map_y AS map_y FROM cars c JOIN branches b ON b.id = c.branch_id WHERE c.status = 'active'"
         args: list[Any] = []
         for col, val in (("c.body", body), ("c.transmission", transmission), ("c.fuel", fuel)):
@@ -567,11 +617,12 @@ class DriveHub:
         s = None
         if dated:
             s, _e, n = self._range(start, end)
+            st, et = self._times(start_time, end_time)
         out: list[dict[str, Any]] = []
         for car in rows:
             if saved_only and car["id"] not in favs:
                 continue
-            if dated and (self._conflicts(car["id"], start, end) or self._in_workshop(car["id"], start, end)):
+            if dated and (self._conflict(car["id"], start, end, None, st, et) is not None or self._in_workshop(car["id"], start, end)):
                 continue
             price = car["daily_price"]
             if s is not None:
@@ -633,7 +684,8 @@ class DriveHub:
         if not p.get("car_id"):
             raise ValidationError("Choose a car")
         return self.book(int(p["car_id"]), int(cid), p["start"], p["end"], p.get("promo", ""), p.get("extras", []), p.get("insurance_id"),
-                         bool(p.get("delivery")), p.get("pickup_branch"), p.get("return_branch"), p.get("method", "cash"), "desk", p.get("note", ""))
+                         bool(p.get("delivery")), p.get("pickup_branch"), p.get("return_branch"), p.get("method", "cash"), "desk", p.get("note", ""),
+                         p.get("start_time", "09:00"), p.get("end_time", "09:00"))
 
     def bookings(self, status: str = "", text: str = "") -> list[dict[str, Any]]:
         sql = ("SELECT b.id, b.code, b.status, b.start_date, b.end_date, b.days, b.total, b.deposit, b.channel, c.make, c.model, c.plate, cu.name AS renter, "

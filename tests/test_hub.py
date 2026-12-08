@@ -138,6 +138,43 @@ class HubTestCase(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.hub.register("Other Name", "mona@mail.test", "01012345670", "EG-1111111", d(900), "1990-01-01")
 
+    def test_times_of_day_are_kept_and_respected(self):
+        a = self.book(20, 22, start_time="09:00", end_time="09:00")
+        self.assertEqual((a["start_time"], a["end_time"]), ("09:00", "09:00"))
+        # the same car can go out again the same day, once the first renter has brought it back
+        b = self.book(22, 24, start_time="12:00", end_time="12:00")
+        self.assertEqual(b["start_time"], "12:00")
+        # but not before it is back
+        with self.assertRaises(ValidationError):
+            self.book(22, 24, start_time="08:00", end_time="08:00")
+        q = self.hub.quote(self.car, d(26), d(28), start_time="10:30", end_time="18:00")
+        self.assertEqual((q["start_time"], q["end_time"]), ("10:30", "18:00"))
+        contract = self.hub.contract(a["id"])
+        self.assertEqual(contract["code"], a["code"])
+        self.assertEqual(contract["start_time"], "09:00")
+        self.assertTrue(contract["deposit"] > 0)
+        self.assertEqual(contract["customer"]["name"], "Mona Ali")
+
+    def test_an_old_database_gains_the_times_and_books(self):
+        self.db.connect().execute("ALTER TABLE bookings DROP COLUMN start_time")
+        self.db.connect().execute("ALTER TABLE bookings DROP COLUMN end_time")
+        self.db.connect().commit()
+        self.db.ensure_columns()
+        b = self.hub.book(self.car, self.renter, d(0), d(2), start_time="14:00", end_time="14:00")
+        self.assertEqual(b["start_time"], "14:00")
+        self.assertEqual(self.hub.contract(b["id"])["start_time"], "14:00")
+        row = self.db.row("SELECT start_time, end_time FROM bookings WHERE id = ?", (b["id"],))
+        self.assertEqual((row["start_time"], row["end_time"]), ("14:00", "14:00"))
+
+    def test_overlap_message_names_the_booking(self):
+        a = self.hub.book(self.car, self.renter, d(10), d(11), start_time="09:00", end_time="09:00")
+        b = self.hub.book(self.car, self.renter, d(11), d(12), start_time="12:00", end_time="12:00")
+        self.assertTrue(b)
+        with self.assertRaises(ValidationError) as ctx:
+            self.hub.book(self.car, self.renter, d(11), d(12), start_time="08:00", end_time="08:00")
+        self.assertIn(a["code"], str(ctx.exception))
+        self.assertIn("Dates overlap booking", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

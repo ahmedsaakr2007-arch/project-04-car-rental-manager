@@ -123,6 +123,8 @@ CREATE TABLE bookings (
     return_branch INTEGER NOT NULL REFERENCES branches(id),
     start_date TEXT NOT NULL,
     end_date TEXT NOT NULL,
+    start_time TEXT NOT NULL DEFAULT '09:00',
+    end_time TEXT NOT NULL DEFAULT '09:00',
     status TEXT NOT NULL DEFAULT 'booked' CHECK (status IN ('booked','active','returned','cancelled','no_show')),
     insurance_id INTEGER NOT NULL REFERENCES insurance_plans(id),
     promo_code TEXT,

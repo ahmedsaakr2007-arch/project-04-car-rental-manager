@@ -16,6 +16,8 @@
   function trip() {
     var t = SD.trip();
     if (!t.start || t.start < K.today() || !t.end || t.end <= t.start) { t = {start: K.addDays(K.today(), 28), end: K.addDays(K.today(), 32), branch: 0, q: ''}; SD.setTrip(t); }
+    if (!t.pick) t.pick = '10:00';
+    if (!t.ret) t.ret = '10:00';
     return t;
   }
   var F = SD.filters = {body: '', trans: '', fuel: '', seats: 0, max: 0, sort: 'recommended', instant: false};
@@ -61,14 +63,16 @@
   };
 
   /* ------------------------------------------------------------ search popover */
-  SD.pillText = function () { var t = trip(); return [SD.d(t.start) + ' - ' + SD.d(t.end), t.q || 'Anywhere']; };
+  SD.pillText = function () { var t = trip(); return [SD.d(t.start) + ' ' + t.pick + ' - ' + SD.d(t.end) + ' ' + t.ret, t.q || 'Anywhere']; };
   SD.openSearch = function () {
     var t = trip(), s = K.input({type: 'date', value: t.start, min: K.today()}), e = K.input({type: 'date', value: t.end, min: K.today()}), q = K.input({placeholder: 'Make, model or city', value: t.q || ''});
     var br = K.select([[0, 'All branches']].concat((SD.branchList || []).map(function (b) { return [b.id, b.name]; })), t.branch || 0);
-    var m = K.modal('Where and when', h('div', {class: 'searchpop'}, K.field('Search', q), h('div', {class: 'two'}, K.field('Pick-up date', s), K.field('Return date', e)), K.field('Branch', br)),
+    var pt = K.input({type: 'time', value: t.pick, 'aria-label': 'Pick-up time'}), rt = K.input({type: 'time', value: t.ret, 'aria-label': 'Return time'});
+    var m = K.modal('Where and when', h('div', {class: 'searchpop'}, K.field('Search', q), h('div', {class: 'two'}, K.field('Pick-up date', s), K.field('Pick-up time', pt)),
+      h('div', {class: 'two'}, K.field('Return date', e), K.field('Return time', rt)), K.field('Branch', br)),
       [h('button', {class: 'btn ghost', onclick: function () { m.close(); }}, 'Cancel'), h('button', {class: 'btn primary', onclick: function () {
         if (e.value <= s.value) { K.toast('Return must be after pick-up', 'error'); return; }
-        SD.setTrip({start: s.value, end: e.value, q: q.value, branch: +br.value}); m.close(); SD.paintPill(); SD.go('explore'); K.refresh();
+        SD.setTrip({start: s.value, end: e.value, pick: pt.value || '10:00', ret: rt.value || '10:00', q: q.value, branch: +br.value}); m.close(); SD.paintPill(); SD.go('explore'); K.refresh();
       }}, 'Search')]);
   };
   SD.paintPill = function () { var p = $('#pill'); if (!p) return; K.clear(p); var t = SD.pillText(); p.appendChild(h('span', null, 'Cars')); p.appendChild(h('span', null, t[0])); p.appendChild(h('span', null, t[1])); p.appendChild(h('i', null, K.icon('search', 16))); };
@@ -79,13 +83,13 @@
       ev.stopPropagation(); A('favorite', {cid: SD.cid(), car_id: c.id}).then(function (r) { c.saved = !c.saved; heart.classList.toggle('on', c.saved); }).catch(K.fail); }}, K.icon('heart', 18));
     var photo = h('div', {class: 'photo'}, SD.carArt(c), heart, c.great_deal ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Great deal') : (c.instant ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Instant Book') : null));
     return h('article', {class: 'carcard', tabindex: '0', onclick: function () { SD.go('car', c.id); }, onkeydown: function (e) { if (e.key === 'Enter') SD.go('car', c.id); }}, photo,
-      h('div', null, h('h4', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'meta'}, SD.stars(c.rating), h('span', null, c.trips + ' trips'), h('span', null, c.branch_name))),
+      h('div', null, h('h4', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'meta'}, SD.stars(c.rating), h('span', null, c.trips + ' trips'), h('span', null, c.branch_name)), h('div', {class: 'card-specs'}, h('span', null, c.body), h('span', null, c.seats + ' seats'), h('span', null, c.transmission))),
       h('div', {class: 'price-line'}, h('b', null, K.money(c.price)), h('small', null, 'per day'), h('small', null, c.total ? K.money(c.total) + ' total' : '')));
   }
   G.explore = function (root) {
     var t = trip(); K.loading(root);
     A('branches').then(function (bl) { SD.branchList = bl; SD.paintPill(); });
-    var params = SD.qs({cid: SD.cid(), start: t.start, end: t.end, body: F.body, trans: F.trans, fuel: F.fuel, seats: F.seats, max: F.max, q: t.q, sort: F.sort, branch: t.branch, instant: F.instant ? 1 : 0});
+    var params = SD.qs({cid: SD.cid(), start: t.start, end: t.end, start_time: t.pick, end_time: t.ret, body: F.body, trans: F.trans, fuel: F.fuel, seats: F.seats, max: F.max, q: t.q, sort: F.sort, branch: t.branch, instant: F.instant ? 1 : 0});
     A('explore?' + params).then(function (cars) {
       K.clear(root);
       var chips = h('div', {class: 'chipbar'}, h('button', {class: 'bodychip' + (!F.body ? ' on' : ''), onclick: function () { F.body = ''; K.refresh(); }}, K.icon('car', 26), 'All'),
@@ -144,11 +148,12 @@
       var calWrap = h('div');
       function redrawCal() { K.clear(calWrap); calWrap.appendChild(priceCalendar(c, t, pick)); }
       var sIn = K.input({type: 'date', value: t.start, min: K.today(), 'aria-label': 'Pick-up'}), eIn = K.input({type: 'date', value: t.end, min: K.today(), 'aria-label': 'Return'});
-      function onDate() { if (eIn.value <= sIn.value) eIn.value = K.addDays(sIn.value, 1); t.start = sIn.value; t.end = eIn.value; SD.setTrip(t); paintQuote(); redrawCal(); }
-      sIn.addEventListener('change', onDate); eIn.addEventListener('change', onDate);
+      var pIn = K.input({type: 'time', value: t.pick, 'aria-label': 'Pick-up time'}), rIn = K.input({type: 'time', value: t.ret, 'aria-label': 'Return time'});
+      function onDate() { if (eIn.value <= sIn.value) eIn.value = K.addDays(sIn.value, 1); t.start = sIn.value; t.end = eIn.value; t.pick = pIn.value || '10:00'; t.ret = rIn.value || '10:00'; SD.setTrip(t); paintQuote(); redrawCal(); }
+      sIn.addEventListener('change', onDate); eIn.addEventListener('change', onDate); pIn.addEventListener('change', onDate); rIn.addEventListener('change', onDate);
       function paintQuote() {
         sIn.value = t.start; eIn.value = t.end; K.clear(qbox);
-        A('quote', {car_id: c.id, start: t.start, end: t.end, customer_id: SD.cid(), extras: []}).then(function (q) {
+        A('quote', {car_id: c.id, start: t.start, end: t.end, start_time: t.pick, end_time: t.ret, customer_id: SD.cid(), extras: []}).then(function (q) {
           qbox.appendChild(SD.quoteLines(q));
           qbox.appendChild(q.available ? h('p', {class: 'hint-line'}, 'Free cancellation up to 48 hours before pick-up. Pay ' + K.money(q.deposit) + ' now.') : h('p', {class: 'badge bad'}, 'Not available on these dates'));
           btn.disabled = !q.available;
@@ -157,7 +162,7 @@
       var btn = K.btn('Continue to book', 'primary big', function () { SD.go('checkout', c.id); });
       var heart = h('button', {class: 'icon-btn', 'aria-label': 'Save', onclick: function () { A('favorite', {cid: SD.cid(), car_id: c.id}).then(function () { c.saved = !c.saved; heart.classList.toggle('on', c.saved); }); }}, K.icon('heart', 20));
       if (c.saved) heart.classList.add('on');
-      var box = h('aside', {class: 'bookbox'}, h('div', {class: 'big-price'}, h('b', null, K.money(c.daily_price)), h('small', null, 'per day')), h('div', {class: 'dates'}, h('label', null, h('span', null, 'Pick-up'), sIn), h('label', null, h('span', null, 'Return'), eIn)), qbox, btn,
+      var box = h('aside', {class: 'bookbox'}, h('div', {class: 'big-price'}, h('b', null, K.money(c.daily_price)), h('small', null, 'per day')), h('div', {class: 'dates'}, h('label', null, h('span', null, 'Pick-up'), sIn), h('label', null, h('span', null, 'Time'), pIn), h('label', null, h('span', null, 'Return'), eIn), h('label', null, h('span', null, 'Time'), rIn)), qbox, btn,
         h('div', {class: 'hint-line'}, 'You will not be charged until you confirm.'));
       var specs = [['seat', c.seats + ' seats', 'Capacity'], ['gear', c.transmission, 'Gearbox'], ['fuel', c.fuel, 'Fuel'], ['door', c.doors + ' doors', c.body], ['gauge', K.num(c.mileage) + ' km', 'Odometer'], ['pin', c.branch.city, c.branch.name]];
       var left = h('div', null, h('h1', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'sub'}, SD.stars(c.rating), h('span', null, c.reviews + ' reviews'), h('span', null, c.trips + ' trips'), c.instant ? h('span', {class: 'allstar'}, K.icon('bolt', 14), 'Instant Book') : null, heart),
@@ -182,7 +187,7 @@
       K.clear(root);
       var st = {plan: c.plans[0].id, extras: {}, delivery: false, promo: '', method: 'card', pick: c.branch_id, ret: c.branch_id, note: ''};
       var sum = h('div'), body = h('div');
-      function payload() { return {car_id: c.id, start: t.start, end: t.end, customer_id: SD.cid(), promo: st.promo, insurance_id: st.plan, delivery: st.delivery, pickup_branch: st.pick, return_branch: st.ret,
+      function payload() { return {car_id: c.id, start: t.start, end: t.end, start_time: t.pick, end_time: t.ret, customer_id: SD.cid(), promo: st.promo, insurance_id: st.plan, delivery: st.delivery, pickup_branch: st.pick, return_branch: st.ret,
         extras: Object.keys(st.extras).filter(function (k) { return st.extras[k] > 0; }).map(function (k) { return {id: +k, quantity: st.extras[k]}; })}; }
       var btn = K.btn('Confirm and pay', 'primary big', function () {
         var p = payload(); p.method = st.method; p.note = st.note;
@@ -191,7 +196,7 @@
         K.clear(sum);
         A('quote', payload()).then(function (q) {
           sum.appendChild(h('div', {class: 'bookbox'}, h('div', {style: {borderRadius: '14px', overflow: 'hidden', aspectRatio: '16/9'}}, SD.carArt(c)), h('b', null, c.make + ' ' + c.model + ' ' + c.year),
-            h('span', {class: 'hint-line'}, SD.dl(t.start) + ' to ' + SD.dl(t.end) + ' (' + q.days + ' days)'), SD.quoteLines(q), h('p', {class: 'hint-line'}, 'Due now: ' + K.money(q.deposit)), btn));
+            h('span', {class: 'hint-line'}, SD.dl(t.start) + ' at ' + t.pick + ' to ' + SD.dl(t.end) + ' at ' + t.ret + ' (' + q.days + ' days)'), SD.quoteLines(q), h('p', {class: 'hint-line'}, 'Due now: ' + K.money(q.deposit)), btn));
           btn.disabled = !q.available;
         }).catch(function (e) { sum.appendChild(h('div', {class: 'bookbox'}, h('p', {class: 'badge bad'}, e.message))); });
       }
