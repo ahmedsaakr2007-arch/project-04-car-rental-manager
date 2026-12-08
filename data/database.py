@@ -43,6 +43,17 @@ class Database:
 
     reset = init_schema
 
+    def ensure_columns(self) -> None:
+        """Add columns a newer version needs to a database created by an older one."""
+        con = self.connect()
+        cols = {r["name"] for r in self.rows("PRAGMA table_info(bookings)")}
+        if not cols:
+            return
+        for name in ("start_time", "end_time"):
+            if name not in cols:
+                con.execute(f"ALTER TABLE bookings ADD COLUMN {name} TEXT NOT NULL DEFAULT '09:00'")
+        con.commit()
+
     def rows(self, sql: str, args: Iterable[Any] = ()) -> list[dict[str, Any]]:
         return [dict(r) for r in self.connect().execute(sql, tuple(args)).fetchall()]
 

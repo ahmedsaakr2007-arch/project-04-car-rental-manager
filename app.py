@@ -21,6 +21,8 @@ def get_hub() -> DriveHub:
         print("Empty database - loading sample data ...")
         seed(db.path)
     db.connect()
+
+    db.ensure_columns()
     return DriveHub(db)
 
 

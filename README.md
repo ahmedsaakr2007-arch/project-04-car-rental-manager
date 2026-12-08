@@ -36,3 +36,22 @@ from the Icons folder, and in Advanced -> Hidden Imports add `webview`,
 `webview.platforms.winforms`, `webview.platforms.edgechromium`, `clr` and
 `clr_loader`. PyInstaller's bundled hooks then copy the WebView2 and .NET files
 by themselves.
+---
+
+## Times of day
+
+A rental has a pick-up time and a return time, not just dates. Both are asked
+for in the search panel and again on the car page, and both travel with the
+booking: the desk sees them on the booking, and the contract prints them.
+Two bookings of the same car on the same day are allowed when the first one is
+back before the second one goes out, so a car that comes back at 09:00 can leave
+again at 12:00. A booking that starts before the car is back is refused, and the
+message names the booking that has it.
+
+## Screens
+
+| Screen | What it shows |
+|---|---|
+| `screenshots/vehicle-list.png` | the search results, with body, seats and transmission on each car card |
+| `screenshots/checkout-times.png` | the booking form, with pick-up and return times |
+| `screenshots/contract.png` | the rental contract the desk prints at pick-up |

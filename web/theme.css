@@ -106,6 +106,8 @@ body { background: var(--page-bg); }
 .tag.dark { background: #17133a; color: #fff; top: auto; bottom: 10px; }
 .carcard h4 { font-size: 16px; font-weight: 800; }
 .carcard .meta { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.carcard .card-specs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.carcard .card-specs span { background: rgba(0, 0, 0, .05); border-radius: 999px; padding: 2px 9px; }
 .rate { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--ink); }
 .rate svg { color: var(--teal-deep); fill: currentColor; }
 .price-line { display: flex; align-items: baseline; gap: 6px; }
@@ -359,3 +361,6 @@ body { background: var(--page-bg); }
   .gate-art h1 { font-size: 32px; }
   .gate-form { padding: 28px 20px; }
 }
+.contract b { display: block; }
+.contract small { display: block; color: var(--muted); font-size: 12px; }
+.contract .lines { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
