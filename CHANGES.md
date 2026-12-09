@@ -87,7 +87,9 @@ go out twice in one day once it is back, a booking that starts before the car is
 back is refused, the times survive a quote, and the contract carries the code,
 the pick-up time, the deposit and the renter.
 
-    python -m pytest tests -q   ->  32 passed, 1 skipped
+    python -m pytest tests -q   ->  35 passed, 0 failed, 0 skipped
+
+Run on the full clone at the delivered commit, with Playwright installed and Chrome present (the zips in file 02 carry changed files only, so the suite cannot be collected from the archive itself). An earlier version of this file said 32 passed, 1 skipped and a report to the tester said 34 passed, 1 skipped: both were wrong. They came from partial runs taken before the desk-time and Contract tests existed, with Playwright missing so the browser half of test_ui_smoke skipped. With Playwright installed nothing skips.
     python app.py --check       ->  App built OK: 55 actions
 
 ## Out of scope, left alone
