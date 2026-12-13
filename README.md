@@ -8,6 +8,14 @@ Python app for car rental: search, bookings with protection plans, pick-up and r
 
 Demo data is created on first run. All names and records in the demo data are made up.
 
+![Booking desk at 1400 wide](screenshots/desk-1400.png)
+
+The desk behind a booking at 1400 wide: the free cars for the chosen dates, with one booking opened on top.
+
+![Booking dialog](screenshots/booking-modal.png)
+
+One booking opened: the car, the renter, the pickup and return, the price breakdown with the discount and the tax, what is paid and what is left, and the desk actions.
+
 ---
 
 ## Desktop window
@@ -31,8 +39,8 @@ time. Closing the window stops the server.
 | `python app.py --check` | build everything and exit |
 
 Building the .exe with auto-py-to-exe: **One File**, **Window Based**, Script
-Location `app.py`, Additional Files `web` -> `web` and `data` -> `data`, the icon
-from the Icons folder, and in Advanced -> Hidden Imports add `webview`,
+Location `app.py`, Additional Files `web` -> `web` and `data` -> `data`, an icon of your own
+(this repository does not ship one), and in Advanced -> Hidden Imports add `webview`,
 `webview.platforms.winforms`, `webview.platforms.edgechromium`, `clr` and
 `clr_loader`. PyInstaller's bundled hooks then copy the WebView2 and .NET files
 by themselves.
@@ -55,3 +63,16 @@ message names the booking that has it.
 | `screenshots/vehicle-list.png` | the search results, with body, seats and transmission on each car card |
 | `screenshots/checkout-times.png` | the booking form, with pick-up and return times |
 | `screenshots/contract.png` | the rental contract the desk prints at pick-up |
+
+## Diagrams
+
+The four design diagrams for the project, drawn before the build, are in `docs/`:
+
+![Use case diagram](docs/01-use-case-diagram.png)
+![Activity diagram](docs/02-activity-diagram.png)
+![Sequence diagram](docs/03-sequence-diagram.png)
+![Data flow diagram](docs/04-data-flow-diagram.png)
+
+## Licence
+
+MIT, in [LICENSE](LICENSE).
