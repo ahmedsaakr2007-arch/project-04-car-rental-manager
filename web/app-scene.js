@@ -18,6 +18,34 @@
     try { return JSON.parse(sessionStorage.getItem('dv_trip') || '{}'); } catch (e) { return {}; }
   };
   SD.setTrip = function (t) { sessionStorage.setItem('dv_trip', JSON.stringify(t)); };
+  /* A booking the visitor made is kept in this browser. The demo server keeps a
+     database per instance, so a booking can land on an instance that never saw
+     it; SD.myTrips is the one read path that merges the two. */
+  var BK = 'dr_bookings';
+  SD.bookings = function () { try { return JSON.parse(localStorage.getItem(BK) || '[]'); } catch (e) { return []; } };
+  SD.putBooking = function (b) {
+    var all = SD.bookings().filter(function (x) { return x.id !== b.id; });
+    all.unshift(b);
+    try { localStorage.setItem(BK, JSON.stringify(all.slice(0, 40))); } catch (e) {}
+    return b;
+  };
+  SD.patchBooking = function (id, patch) {
+    var all = SD.bookings(), hit = null;
+    all.forEach(function (x) { if (x.id === Number(id)) { Object.keys(patch).forEach(function (k) { x[k] = patch[k]; }); hit = x; } });
+    if (hit) { try { localStorage.setItem(BK, JSON.stringify(all)); } catch (e) {} }
+    return hit;
+  };
+  SD.findBooking = function (id) { var hit = null; SD.bookings().forEach(function (x) { if (x.id === Number(id)) hit = x; }); return hit; };
+  SD.myTrips = function (r) {
+    var seen = {}, up = ((r && r.upcoming) || []).slice(), past = ((r && r.past) || []).slice();
+    up.concat(past).forEach(function (b) { seen[b.id] = 1; });
+    SD.bookings().forEach(function (b) {
+      if (seen[b.id]) return;
+      if (b.status === 'returned' || b.status === 'cancelled') past.push(b); else up.push(b);
+    });
+    up.sort(function (a, b) { return a.start_date < b.start_date ? -1 : 1; });
+    return {upcoming: up, past: past};
+  };
   SD.statusBadge = function (s) {
     var map = {booked: ['Upcoming', 'info'], active: ['On the road', 'ok'], returned: ['Returned', ''], cancelled: ['Cancelled', 'bad'], no_show: ['No-show', 'warn']};
     var m = map[s] || [s, '']; return K.badge(m[0], m[1]);
