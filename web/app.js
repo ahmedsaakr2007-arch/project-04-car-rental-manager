@@ -82,7 +82,14 @@
   };
 
   /* ------------------------------------------------------------ search popover */
-  SD.pillText = function () { var t = trip(); return [SD.d(t.start) + ' ' + t.pick + ' - ' + SD.d(t.end) + ' ' + t.ret, t.q || 'Anywhere']; };
+  SD.pillText = function () {
+    var t = trip(), narrow = (window.innerWidth || 999) < 520;
+    /* On a phone the times do not fit beside the branch, and a pill that reads
+       "Jan 14 ..." is worse than one that leaves the times out. */
+    var a = narrow ? SD.d(t.start) : SD.d(t.start) + ' ' + t.pick;
+    var b = narrow ? SD.d(t.end) : SD.d(t.end) + ' ' + t.ret;
+    return [a + ' - ' + b, t.q || 'Anywhere'];
+  };
   SD.openSearch = function () {
     var t = trip(), s = K.input({type: 'date', value: t.start, min: K.today()}), e = K.input({type: 'date', value: t.end, min: K.today()}), q = K.input({placeholder: 'Make, model or city', value: t.q || ''});
     var br = K.select([[0, 'All branches']].concat((SD.branchList || []).map(function (b) { return [b.id, b.name]; })), t.branch || 0);
@@ -210,7 +217,7 @@
         extras: Object.keys(st.extras).filter(function (k) { return st.extras[k] > 0; }).map(function (k) { return {id: +k, quantity: st.extras[k]}; })}; }
       var btn = K.btn('Confirm and pay', 'primary big', function () {
         var p = payload(); p.method = st.method; p.note = st.note;
-        A('book', p).then(function (b) { SD.go('booked', b.id); }).catch(K.fail); }, 'check');
+        A('book', p).then(function (b) { SD.putBooking(b); SD.go('booked', b.id); }).catch(K.fail); }, 'check');
       function paintSum() {
         K.clear(sum);
         A('quote', payload()).then(function (q) {
@@ -263,12 +270,20 @@
   /* ------------------------------------------------------------ booked */
   G.booked = function (root) {
     K.loading(root);
-    A('booking?id=' + SD.arg()).then(function (b) {
+    var id = SD.arg();
+    A('booking?id=' + id).catch(function () {
+      /* The demo server may have put this booking on an instance that is gone;
+         the browser still has the reply it was given. */
+      var s = SD.findBooking(id);
+      if (!s) throw new Error('This booking is not on the demo server any more, and this browser has no copy of it.');
+      return s;
+    }).then(function (b) {
       K.clear(root);
       var kv = function (k, v) { return h('div', null, h('small', null, k), h('b', null, v)); };
       var dep = (b.payments || []).filter(function (p) { return p.kind === 'deposit'; })[0];
       var paidLabel = dep && dep.method === 'cash' ? 'Deposit due at the desk' : 'Paid now';
-      root.appendChild(h('div', {class: 'confirm'}, h('div', {class: 'tick'}, K.icon('check', 36)), h('h2', null, 'You are booked'), h('p', {class: 'hint-line'}, 'We sent the details to your inbox.')));
+      root.appendChild(h('div', {class: 'confirm'}, h('div', {class: 'tick'}, K.icon('check', 36)), h('h2', null, 'You are booked'),
+        h('p', {class: 'hint-line'}, 'In this demo the booking is kept in this browser, so it is still here after a reload. The real system holds the car and emails the details.')));
       root.appendChild(h('div', {class: 'ticket'}, h('div', {class: 'pic'}, SD.carArt(b.car, {variant: 1})),
         h('div', {class: 'info'}, h('div', {class: 'row between'}, h('b', null, b.car.make + ' ' + b.car.model), h('span', {class: 'code'}, b.code)),
           h('div', {class: 'kv'}, kv('Pick-up', SD.dl(b.start_date)), kv('Return', SD.dl(b.end_date)), kv('From', b.pickup.name), kv('Return to', b.dropoff.name), kv('Plate', b.car.plate), kv('Protection', b.plan.name), kv(paidLabel, K.money(b.paid)), kv('Balance', K.money(b.balance)), kv('Total', K.money(b.total))),
@@ -281,9 +296,23 @@
     var acts = h('div', {class: 'acts'});
     acts.appendChild(K.btn('Details', 'ghost', function () { SD.tripDetail(b); }));
     if (mine) {
-      if (b.can_cancel) acts.appendChild(K.btn('Cancel', 'ghost', function () { K.confirm('Cancel this trip', b.free_cancel ? 'Cancelling now is free. Your deposit is refunded.' : 'Cancelling now costs one day. The rest of the deposit is refunded.', 'Cancel trip', function () { SD.post('cancel', {id: b.id}, 'Trip cancelled'); }, true); }));
+      if (b.can_cancel) acts.appendChild(K.btn('Cancel', 'ghost', function () { K.confirm('Cancel this trip', b.free_cancel ? 'Cancelling now is free. Your deposit is refunded.' : 'Cancelling now costs one day. The rest of the deposit is refunded.', 'Cancel trip', function () {
+        A('cancel', {id: b.id}).then(function () { SD.patchBooking(b.id, {status: 'cancelled', can_cancel: false}); K.toast('Trip cancelled'); K.refresh(); })
+          .catch(function () {
+            var s = SD.patchBooking(b.id, {status: 'cancelled', can_cancel: false});
+            if (s) { K.toast('Cancelled in this browser: the demo server never had this booking'); K.refresh(); }
+            else K.toast('That trip is not on the demo server any more', 'error');
+          });
+      }, true); }));
       if (b.status === 'booked' || b.status === 'active') acts.appendChild(K.btn('Extend', 'ghost', function () {
-        var d = K.input({type: 'date', value: K.addDays(b.end_date, 1), min: K.addDays(b.end_date, 1)}); var m = K.modal('Extend the rental', K.field('New return date', d), [K.btn('Extend', 'primary', function () { m.close(); SD.post('extend', {id: b.id, end: d.value}, 'Trip extended'); })]); }));
+        var d = K.input({type: 'date', value: K.addDays(b.end_date, 1), min: K.addDays(b.end_date, 1)}); var m = K.modal('Extend the rental', K.field('New return date', d), [K.btn('Extend', 'primary', function () { m.close();
+          A('extend', {id: b.id, end: d.value}).then(function () { K.toast('Trip extended'); K.refresh(); })
+            .catch(function () {
+              var s = SD.patchBooking(b.id, {end_date: d.value});
+              if (s) { K.toast('Extended in this browser: the demo server never had this booking'); K.refresh(); }
+              else K.toast('That trip is not on the demo server any more', 'error');
+            });
+        })]); }));
       if (b.status === 'returned' && !b.review) acts.appendChild(K.btn('Rate this trip', 'primary', function () { SD.rateModal(b); }));
     }
     return h('article', {class: 'trip'}, h('div', {class: 'pic'}, SD.carArt(b.car)),
@@ -295,7 +324,7 @@
     paint(); var m = K.modal('Rate your trip', h('div', {class: 'stack'}, stars, txt), [K.btn('Send review', 'primary', function () { m.close(); SD.post('review', {id: b.id, rating: r, comment: txt.value}, 'Thanks for your review'); })]);
   };
   SD.tripDetail = function (b) {
-    A('booking?id=' + b.id).then(function (d) {
+    A('booking?id=' + b.id).catch(function () { var s = SD.findBooking(b.id); if (!s) throw new Error('This booking is not on the demo server any more.'); return s; }).then(function (d) {
       var kv = function (k, v) { return h('div', null, h('small', null, k), h('b', null, v)); };
       K.modal(d.code, h('div', {class: 'stack'}, h('div', {class: 'kv'}, kv('Car', d.car.make + ' ' + d.car.model), kv('Status', d.status), kv('Pick-up', SD.dl(d.start_date)), kv('Return', SD.dl(d.end_date)), kv('Total', K.money(d.total)), kv('Paid', K.money(d.paid)), kv('Balance', K.money(d.balance)), kv('Protection', d.plan.name)),
         d.extras.length ? h('p', null, 'Extras: ' + d.extras.map(function (e) { return e.name + ' x' + e.quantity; }).join(', ')) : null,
@@ -304,11 +333,14 @@
   };
   G.trips = function (root) {
     K.loading(root);
-    SD.load('trips?cid=' + SD.cid()).then(function (r) {
+    function draw(r) {
+      var t = SD.myTrips(r);
       K.clear(root); root.appendChild(SD.title('My trips', 'Your upcoming and past rentals'));
-      root.appendChild(h('h3', null, 'Upcoming')); root.appendChild(h('div', {class: 'stack', style: {margin: '12px 0 28px'}}, r.upcoming.length ? r.upcoming.map(function (b) { return SD.tripCard(b, true); }) : h('div', {class: 'empty-big'}, K.icon('car', 40), h('h3', null, 'No trips yet'), K.btn('Find a car', 'primary', function () { SD.go('explore'); }))));
-      root.appendChild(h('h3', null, 'Past')); root.appendChild(h('div', {class: 'stack', style: {marginTop: '12px'}}, r.past.map(function (b) { return SD.tripCard(b, true); })));
-    });
+      root.appendChild(h('h3', null, 'Upcoming')); root.appendChild(h('div', {class: 'stack', style: {margin: '12px 0 28px'}}, t.upcoming.length ? t.upcoming.map(function (b) { return SD.tripCard(b, true); }) : h('div', {class: 'empty-big'}, K.icon('car', 40), h('h3', null, 'No trips yet'), K.btn('Find a car', 'primary', function () { SD.go('explore'); }))));
+      root.appendChild(h('h3', null, 'Past')); root.appendChild(h('div', {class: 'stack', style: {marginTop: '12px'}}, t.past.map(function (b) { return SD.tripCard(b, true); })));
+      if (SD.bookings().length) root.appendChild(h('p', {class: 'hint-line'}, 'Bookings made in this browser stay here even when the demo server has forgotten them: it keeps its database per instance.'));
+    }
+    A('trips?cid=' + SD.cid()).then(draw).catch(function () { draw(null); });
   };
   G.saved = function (root) {
     K.loading(root);
