@@ -336,6 +336,7 @@ body { background: var(--page-bg); }
 @media (max-width: 760px) {
   .rbar-in { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
   .pill-search { order: 3; flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; }
+  .pill-search span:first-child { display: none; }
   .pill-search span { min-width: 0; flex: 0 1 auto; }
   .pill-search span:nth-child(3) { flex: 1 1 auto; }
   .pill-search i { flex: none; }
