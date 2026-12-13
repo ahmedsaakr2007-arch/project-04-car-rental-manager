@@ -52,7 +52,7 @@
   SD.contract = function (id) {
     A('contract?id=' + id).then(function (k) {
       var rows = [['Renter', k.customer.name + ' - licence ' + k.customer.licence + ', expires ' + k.customer.licence_expiry], ['Contact', k.customer.phone + ' - ' + k.customer.email],
-        ['Vehicle', k.car.title + ' - ' + k.car.plate + ' - ' + k.car.body + ', ' + k.car.seats + ' seats, ' + k.car.transmission],
+        ['Vehicle', k.car.title + ' - ' + k.car.plate + ' - ' + k.car.body + ', ' + SD.spec(k.car.seats, 'seat') + ', ' + k.car.transmission],
         ['Pick-up', SD.dl(k.start_date) + ' at ' + k.start_time + ' - ' + k.pickup], ['Return', SD.dl(k.end_date) + ' at ' + k.end_time + ' - ' + k.dropoff],
         ['Days', String(k.days)], ['Protection', k.plan], ['Total', K.money(k.total)], ['Deposit', K.money(k.deposit)], ['Paid', K.money(k.paid)], ['Balance', K.money(k.balance)]];
       var body = h('div', {class: 'contract'}, h('div', {class: 'row between'}, h('div', null, h('b', null, 'Drivo rental contract'), h('small', null, 'Contract ' + k.code + ' - issued ' + SD.dl(k.issued))), SD.statusBadge(k.status)),
