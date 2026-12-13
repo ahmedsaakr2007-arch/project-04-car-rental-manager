@@ -287,6 +287,9 @@
       root.appendChild(h('div', {class: 'ticket'}, h('div', {class: 'pic'}, SD.carArt(b.car, {variant: 1})),
         h('div', {class: 'info'}, h('div', {class: 'row between'}, h('b', null, b.car.make + ' ' + b.car.model), h('span', {class: 'code'}, b.code)),
           h('div', {class: 'kv'}, kv('Pick-up', SD.dl(b.start_date)), kv('Return', SD.dl(b.end_date)), kv('From', b.pickup.name), kv('Return to', b.dropoff.name), kv('Plate', b.car.plate), kv('Protection', b.plan.name), kv(paidLabel, K.money(b.paid)), kv('Balance', K.money(b.balance)), kv('Total', K.money(b.total))),
+          (b.extras && b.extras.length) ? h('div', {class: 'kv'}, b.extras.map(function (e) {
+            return h('div', null, h('small', null, 'Extra'), h('b', null, e.name + ' x' + e.quantity + ' - ' + K.money(e.amount)));
+          })) : null,
           h('div', {class: 'row'}, K.btn('View my trips', 'primary', function () { SD.go('trips'); }), K.btn('Keep exploring', 'ghost', function () { SD.go('explore'); }), K.btn('Print', 'ghost', function () { window.print(); }, 'printer')))));
     }).catch(K.fail);
   };
