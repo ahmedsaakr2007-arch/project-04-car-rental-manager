@@ -82,7 +82,7 @@ body { background: var(--page-bg); }
 .rmain { max-width: 1360px; margin: 0 auto; padding: 22px 24px 90px; }
 .hint-line { color: var(--muted); font-size: 13px; }
 
-.chipbar { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 14px; scrollbar-width: thin; }
+.chipbar { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 14px; scrollbar-width: thin; min-width: 0; max-width: 100%; }
 .bodychip { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 14px; border: 1px solid transparent; border-bottom: 3px solid transparent; border-radius: 12px; background: transparent; cursor: pointer; color: var(--muted); font-weight: 700; font-size: 12.5px; }
 .bodychip svg { width: 54px; height: 26px; }
 .bodychip:hover { background: var(--head); color: var(--ink); }
@@ -335,7 +335,10 @@ body { background: var(--page-bg); }
 }
 @media (max-width: 760px) {
   .rbar-in { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
-  .pill-search { order: 3; flex-basis: 100%; max-width: none; }
+  .pill-search { order: 3; flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; }
+  .pill-search span { min-width: 0; flex: 0 1 auto; }
+  .pill-search span:nth-child(3) { flex: 1 1 auto; }
+  .pill-search i { flex: none; }
   .rnav { position: fixed; bottom: 0; inset-inline: 0; z-index: 60; background: var(--card); border-top: 1px solid var(--line); justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   .rnav a { flex-direction: column; gap: 2px; font-size: 11px; padding: 4px 8px; border-radius: 12px; }
   .who span { display: none; }
