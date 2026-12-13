@@ -22,6 +22,13 @@
   }
   var F = SD.filters = {body: '', trans: '', fuel: '', seats: 0, max: 0, sort: 'recommended', instant: false};
 
+  /* counts and specs read as words, and never print "undefined" */
+  SD.spec = function (n, one, many) {
+    var v = Number(n);
+    if (n === null || n === undefined || n === '' || isNaN(v)) return 'not listed';
+    return v + ' ' + (v === 1 ? one : (many || one + 's'));
+  };
+
   /* ------------------------------------------------------------ gate */
   SD.showGate = function () {
     $('#portal').hidden = true; var g = $('#gate'); g.hidden = false; K.clear(g);
@@ -58,8 +65,20 @@
     g.appendChild(h('div', {class: 'gate-form'}, h('span', {class: 'brandmark'}, h('i', null, K.icon('car', 20)), 'Drivo'),
       h('h2', null, 'Welcome back'), h('p', {class: 'sub'}, 'Log in or create an account to book a car.'), tabs, box,
       h('div', {class: 'staff-link'}, h('div', null, h('b', null, 'I manage the fleet'), h('small', null, 'Open the fleet console for the desk team')),
-        K.btn('Fleet console', 'ghost', function () { SD.setSession({role: 'desk', id: 0, name: 'Fleet desk'}); location.hash = '#/dashboard'; SD.start(); }, 'chevr')),
+        K.btn('Fleet console', 'ghost', function () { SD.deskSignIn(); }, 'chevr')),
       h('div', {class: 'row'}, K.langPicker(), K.themeButton())));
+  };
+
+  /* the desk side is a deliberate choice: a passcode step, not a stray click */
+  SD.deskSignIn = function () {
+    var code = K.input({type: 'password', placeholder: 'Desk passcode', autocomplete: 'off'});
+    var m = K.modal('Fleet console', h('div', {class: 'stack'},
+      h('p', {class: 'hint-line'}, 'The desk side of the demo: fleet, bookings, contracts and payments. It is not a real staff account, so the demo passcode is printed right here.'),
+      K.field('Desk passcode (demo: drivo-desk)', code)),
+    [K.btn('Cancel', 'ghost', function () { m.close(); }), K.btn('Enter console', 'primary', function () {
+      if ((code.value || '').trim().toLowerCase() !== 'drivo-desk') { K.toast('That passcode is not right', 'error'); return; }
+      m.close(); SD.setSession({role: 'desk', id: 0, name: 'Fleet desk'}); location.hash = '#/dashboard'; SD.start();
+    })]);
   };
 
   /* ------------------------------------------------------------ search popover */
@@ -83,7 +102,7 @@
       ev.stopPropagation(); A('favorite', {cid: SD.cid(), car_id: c.id}).then(function (r) { c.saved = !c.saved; heart.classList.toggle('on', c.saved); }).catch(K.fail); }}, K.icon('heart', 18));
     var photo = h('div', {class: 'photo'}, SD.carArt(c), heart, c.great_deal ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Great deal') : (c.instant ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Instant Book') : null));
     return h('article', {class: 'carcard', tabindex: '0', onclick: function () { SD.go('car', c.id); }, onkeydown: function (e) { if (e.key === 'Enter') SD.go('car', c.id); }}, photo,
-      h('div', null, h('h4', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'meta'}, SD.stars(c.rating), h('span', null, c.trips + ' trips'), h('span', null, c.branch_name)), h('div', {class: 'card-specs'}, h('span', null, c.body), h('span', null, c.seats + ' seats'), h('span', null, c.transmission))),
+      h('div', null, h('h4', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'meta'}, SD.stars(c.rating), h('span', null, c.trips + ' trips'), h('span', null, c.branch_name)), h('div', {class: 'card-specs'}, h('span', null, c.body), h('span', null, SD.spec(c.seats, 'seat')), h('span', null, c.transmission))),
       h('div', {class: 'price-line'}, h('b', null, K.money(c.price)), h('small', null, 'per day'), h('small', null, c.total ? K.money(c.total) + ' total' : '')));
   }
   G.explore = function (root) {
@@ -101,7 +120,7 @@
         sel([[0, 'Any price'], [40, 'Up to $40'], [70, 'Up to $70'], [110, 'Up to $110']], 'max', 'Price'),
         sel([['recommended', 'Recommended'], ['price', 'Lowest price'], ['rating', 'Top rated'], ['new', 'Newest']], 'sort', 'Sort'),
         h('button', {class: 'chip' + (F.instant ? ' on' : ''), onclick: function () { F.instant = !F.instant; K.refresh(); }}, K.icon('bolt', 14), 'Instant Book'));
-      var left = h('div', null, h('p', {class: 'hint-line'}, cars.length + ' cars for ' + nights(t) + ' days, ' + SD.d(t.start) + ' to ' + SD.d(t.end)),
+      var left = h('div', null, h('p', {class: 'hint-line'}, SD.spec(cars.length, 'car') + ' for ' + SD.spec(nights(t), 'day') + ', ' + SD.d(t.start) + ' to ' + SD.d(t.end)),
         cars.length ? h('div', {class: 'cars-grid'}, cars.map(function (c) { return carCard(c, t); })) :
           h('div', {class: 'empty-big'}, K.icon('car', 44), h('h3', null, 'No cars match'), h('p', null, 'Try other dates or remove a filter.'), K.btn('Clear filters', 'primary', function () { F.body = F.trans = F.fuel = ''; F.seats = F.max = 0; F.instant = false; SD.setTrip(Object.assign(t, {q: '', branch: 0})); SD.paintPill(); K.refresh(); })));
       root.appendChild(chips); root.appendChild(filters);
@@ -162,9 +181,9 @@
       var btn = K.btn('Continue to book', 'primary big', function () { SD.go('checkout', c.id); });
       var heart = h('button', {class: 'icon-btn', 'aria-label': 'Save', onclick: function () { A('favorite', {cid: SD.cid(), car_id: c.id}).then(function () { c.saved = !c.saved; heart.classList.toggle('on', c.saved); }); }}, K.icon('heart', 20));
       if (c.saved) heart.classList.add('on');
-      var box = h('aside', {class: 'bookbox'}, h('div', {class: 'big-price'}, h('b', null, K.money(c.daily_price)), h('small', null, 'per day')), h('div', {class: 'dates'}, h('label', null, h('span', null, 'Pick-up'), sIn), h('label', null, h('span', null, 'Time'), pIn), h('label', null, h('span', null, 'Return'), eIn), h('label', null, h('span', null, 'Time'), rIn)), qbox, btn,
+      var box = h('aside', {class: 'bookbox'}, h('div', {class: 'big-price'}, h('b', null, K.money(c.daily_price)), h('small', null, 'base rate per day')), h('div', {class: 'dates'}, h('label', null, h('span', null, 'Pick-up'), sIn), h('label', null, h('span', null, 'Time'), pIn), h('label', null, h('span', null, 'Return'), eIn), h('label', null, h('span', null, 'Time'), rIn)), qbox, btn,
         h('div', {class: 'hint-line'}, 'You will not be charged until you confirm.'));
-      var specs = [['seat', c.seats + ' seats', 'Capacity'], ['gear', c.transmission, 'Gearbox'], ['fuel', c.fuel, 'Fuel'], ['door', c.doors + ' doors', c.body], ['gauge', K.num(c.mileage) + ' km', 'Odometer'], ['pin', c.branch.city, c.branch.name]];
+      var specs = [['seat', SD.spec(c.seats, 'seat'), 'Capacity'], ['gear', c.transmission, 'Gearbox'], ['fuel', c.fuel, 'Fuel'], ['door', SD.spec(c.doors, 'door'), c.body], ['gauge', K.num(c.mileage) + ' km', 'Odometer'], ['pin', c.branch.city, c.branch.name]];
       var left = h('div', null, h('h1', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'sub'}, SD.stars(c.rating), h('span', null, c.reviews + ' reviews'), h('span', null, c.trips + ' trips'), c.instant ? h('span', {class: 'allstar'}, K.icon('bolt', 14), 'Instant Book') : null, heart),
         h('div', {class: 'specs'}, specs.map(function (s) { return h('div', {class: 'spec'}, h('i', null, K.icon(s[0], 18)), h('div', null, h('b', null, s[1]), h('small', null, s[2]))); })),
         h('div', {class: 'sec'}, h('h3', null, 'About this car'), h('p', null, c.description)),
@@ -196,7 +215,9 @@
         K.clear(sum);
         A('quote', payload()).then(function (q) {
           sum.appendChild(h('div', {class: 'bookbox'}, h('div', {style: {borderRadius: '14px', overflow: 'hidden', aspectRatio: '16/9'}}, SD.carArt(c)), h('b', null, c.make + ' ' + c.model + ' ' + c.year),
-            h('span', {class: 'hint-line'}, SD.dl(t.start) + ' at ' + t.pick + ' to ' + SD.dl(t.end) + ' at ' + t.ret + ' (' + q.days + ' days)'), SD.quoteLines(q), h('p', {class: 'hint-line'}, 'Due now: ' + K.money(q.deposit)), btn));
+            h('span', {class: 'hint-line'}, SD.dl(t.start) + ' at ' + t.pick + ' to ' + SD.dl(t.end) + ' at ' + t.ret + ' (' + SD.spec(q.days, 'day') + ')'), SD.quoteLines(q),
+            h('span', {class: 'hint-line'}, 'Your rate: ' + K.money(q.per_day) + ' per day, all in'),
+            h('p', {class: 'hint-line'}, (st.method === 'cash' ? 'Deposit due at the desk: ' : 'Deposit charged now: ') + K.money(q.deposit)), btn));
           btn.disabled = !q.available;
         }).catch(function (e) { sum.appendChild(h('div', {class: 'bookbox'}, h('p', {class: 'badge bad'}, e.message))); });
       }
@@ -217,7 +238,14 @@
       del.addEventListener('change', function () { st.delivery = del.checked; paintSum(); });
       var promo = K.input({placeholder: 'Promo code'}); promo.addEventListener('change', function () { st.promo = promo.value.trim().toUpperCase(); paintSum(); });
       var methods = h('div', {class: 'paytabs'});
-      function paintMethods() { K.clear(methods); [['card', 'Card'], ['wallet', 'Wallet'], ['cash', 'Cash at desk']].forEach(function (m) { methods.appendChild(h('button', {type: 'button', class: 'chip' + (st.method === m[0] ? ' on' : ''), onclick: function () { st.method = m[0]; paintMethods(); }}, m[1])); }); }
+      var payNote = h('p', {class: 'hint-line'});
+      function paintMethods() {
+        K.clear(methods);
+        [['card', 'Card'], ['wallet', 'Wallet'], ['cash', 'Cash at desk']].forEach(function (m) { methods.appendChild(h('button', {type: 'button', class: 'chip' + (st.method === m[0] ? ' on' : ''), onclick: function () { st.method = m[0]; paintMethods(); paintSum(); }}, m[1])); });
+        payNote.textContent = st.method === 'cash'
+          ? 'Nothing is charged now. The deposit is due at the desk when you pick the car up.'
+          : 'Only the deposit is charged now. The rest is settled when you return the car.';
+      }
       paintMethods();
       var note = h('textarea', {rows: 2, placeholder: 'Anything the branch should know'}); note.addEventListener('input', function () { st.note = note.value; });
       body.appendChild(h('a', {class: 'btn ghost', onclick: function () { SD.go('car', c.id); }}, K.icon('chevl', 16), 'Back to the car'));
@@ -226,7 +254,7 @@
       body.appendChild(section('Pick-up and return', 'Collect and return at any branch.', h('div', {class: 'stack'}, K.field('Pick-up branch', pickSel), K.field('Return branch', retSel),
         c.delivery ? h('label', {class: 'row'}, del, 'Deliver the car to my address') : null)));
       body.appendChild(section('Promo code', 'Have a code? Enter it here.', promo));
-      body.appendChild(section('Payment', 'Only the deposit is charged now.', h('div', null, methods, note)));
+      body.appendChild(section('Payment', 'How you want to settle the deposit.', h('div', null, methods, payNote, note)));
       root.appendChild(SD.title('Review and book', 'One last look before you confirm'));
       root.appendChild(h('div', {class: 'checkout'}, body, sum)); paintSum();
     }).catch(K.fail);
@@ -238,10 +266,12 @@
     A('booking?id=' + SD.arg()).then(function (b) {
       K.clear(root);
       var kv = function (k, v) { return h('div', null, h('small', null, k), h('b', null, v)); };
+      var dep = (b.payments || []).filter(function (p) { return p.kind === 'deposit'; })[0];
+      var paidLabel = dep && dep.method === 'cash' ? 'Deposit due at the desk' : 'Paid now';
       root.appendChild(h('div', {class: 'confirm'}, h('div', {class: 'tick'}, K.icon('check', 36)), h('h2', null, 'You are booked'), h('p', {class: 'hint-line'}, 'We sent the details to your inbox.')));
       root.appendChild(h('div', {class: 'ticket'}, h('div', {class: 'pic'}, SD.carArt(b.car, {variant: 1})),
         h('div', {class: 'info'}, h('div', {class: 'row between'}, h('b', null, b.car.make + ' ' + b.car.model), h('span', {class: 'code'}, b.code)),
-          h('div', {class: 'kv'}, kv('Pick-up', SD.dl(b.start_date)), kv('Return', SD.dl(b.end_date)), kv('From', b.pickup.name), kv('Return to', b.dropoff.name), kv('Plate', b.car.plate), kv('Protection', b.plan.name), kv('Paid now', K.money(b.paid)), kv('Total', K.money(b.total))),
+          h('div', {class: 'kv'}, kv('Pick-up', SD.dl(b.start_date)), kv('Return', SD.dl(b.end_date)), kv('From', b.pickup.name), kv('Return to', b.dropoff.name), kv('Plate', b.car.plate), kv('Protection', b.plan.name), kv(paidLabel, K.money(b.paid)), kv('Balance', K.money(b.balance)), kv('Total', K.money(b.total))),
           h('div', {class: 'row'}, K.btn('View my trips', 'primary', function () { SD.go('trips'); }), K.btn('Keep exploring', 'ghost', function () { SD.go('explore'); }), K.btn('Print', 'ghost', function () { window.print(); }, 'printer')))));
     }).catch(K.fail);
   };
