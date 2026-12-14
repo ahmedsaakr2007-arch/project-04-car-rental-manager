@@ -30,12 +30,12 @@ def build_routes(hub: DriveHub) -> dict[str, Callable[[dict, dict], Any]]:
     def quote(q: dict, b: dict) -> Any:
         return hub.quote(int(b["car_id"]), b["start"], b["end"], b.get("promo", ""), _int(b.get("customer_id")), b.get("extras", []),
                          _int(b.get("insurance_id")), bool(b.get("delivery")), _int(b.get("pickup_branch")), _int(b.get("return_branch")),
-                         b.get("start_time", "09:00"), b.get("end_time", "09:00"))
+                         b.get("start_time", "09:00"), b.get("end_time", "09:00"), b.get("renter"))
 
     def book(q: dict, b: dict) -> Any:
         return hub.book(int(b["car_id"]), int(b["customer_id"]), b["start"], b["end"], b.get("promo", ""), b.get("extras", []), _int(b.get("insurance_id")),
                         bool(b.get("delivery")), _int(b.get("pickup_branch")), _int(b.get("return_branch")), b.get("method", "card"), "web", b.get("note", ""),
-                        b.get("start_time", "09:00"), b.get("end_time", "09:00"))
+                        b.get("start_time", "09:00"), b.get("end_time", "09:00"), b.get("renter"))
 
     return {
         "/api/renters": lambda q, b: hub.customers(),
