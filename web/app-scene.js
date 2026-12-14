@@ -35,6 +35,24 @@
     if (hit) { try { localStorage.setItem(BK, JSON.stringify(all)); } catch (e) {} }
     return hit;
   };
+  /* A renter who signs up is created on one instance of this demo, and the next
+     request can land on another one that never saw them. The browser keeps the
+     renter it created and sends it with the quote and the booking, so signing up
+     and then booking works instead of failing with "Renter not found". */
+  var RK = 'dr_renters';
+  SD.renters = function () { try { return JSON.parse(localStorage.getItem(RK) || '[]'); } catch (e) { return []; } };
+  SD.putRenter = function (r) {
+    if (!r || !r.id) return r;
+    var all = SD.renters().filter(function (x) { return x.id !== r.id; });
+    all.unshift(r);
+    try { localStorage.setItem(RK, JSON.stringify(all.slice(0, 10))); } catch (e) {}
+    return r;
+  };
+  SD.localRenter = function (id) {
+    var hit = null;
+    SD.renters().forEach(function (x) { if (Number(x.id) === Number(id)) hit = x; });
+    return hit;
+  };
   SD.findBooking = function (id) { var hit = null; SD.bookings().forEach(function (x) { if (x.id === Number(id)) hit = x; }); return hit; };
   SD.myTrips = function (r) {
     var seen = {}, up = ((r && r.upcoming) || []).slice(), past = ((r && r.past) || []).slice();
