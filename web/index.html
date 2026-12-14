@@ -23,6 +23,30 @@
 <script src="i18n.js"></script>
 <script src="kit.js"></script>
 <script src="app-scene.js"></script>
+<script>
+/* The renter this browser created rides with its requests. The demo runs several
+   instances and each has its own copy of the seed, so a renter who signed up on
+   one request can be missing from the next; the instance taking the booking
+   creates the renter from this copy instead of turning the visitor away. */
+(function () {
+  'use strict';
+  var SD = window.SD, K = window.K;
+  if (!SD || !K || !K.api || K.api.__renterWrapped) return;
+  var api = K.api;
+  var wrapped = function (path, body) {
+    var b = body;
+    if (b && typeof b === 'object' && b.customer_id !== undefined && b.customer_id !== null && !b.renter) {
+      var held = SD.localRenter(b.customer_id);
+      if (held) b = Object.assign({}, b, {renter: held});
+    }
+    var p = api(path, b);
+    if (path === 'register' && p && p.then) return p.then(function (res) { SD.putRenter(res); return res; });
+    return p;
+  };
+  wrapped.__renterWrapped = true;
+  K.api = wrapped;
+})();
+</script>
 <script src="app.js"></script>
 <script src="app-staff.js"></script>
 <script src="app-staff2.js"></script>
