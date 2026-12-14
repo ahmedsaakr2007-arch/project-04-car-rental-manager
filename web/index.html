@@ -24,10 +24,16 @@
 <script src="kit.js"></script>
 <script src="app-scene.js"></script>
 <script>
-/* The renter this browser created rides with its requests. The demo runs several
-   instances and each has its own copy of the seed, so a renter who signed up on
-   one request can be missing from the next; the instance taking the booking
-   creates the renter from this copy instead of turning the visitor away. */
+/* DEBT, not design: this belongs in app-scene.js with the other browser-held
+   state, and it sits here only because the GitHub web editor silently drops a
+   full-file fill of the 38KB app.js, so the change could not be committed there
+   at 2am. Move it into app-scene.js as soon as a reliable way to commit that
+   file exists.
+   What it does: the renter this browser created rides with its requests. The
+   demo runs several instances and each has its own copy of the seed, so a renter
+   who signed up on one request can be missing from the next; the instance taking
+   the booking creates the renter from this copy instead of turning the visitor
+   away. */
 (function () {
   'use strict';
   var SD = window.SD, K = window.K;
