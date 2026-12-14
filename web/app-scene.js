@@ -54,6 +54,25 @@
     return hit;
   };
   SD.findBooking = function (id) { var hit = null; SD.bookings().forEach(function (x) { if (x.id === Number(id)) hit = x; }); return hit; };
+  /* Every request that names this browser's renter carries the renter with it, and
+     a signup reply is kept here, so a booking made on another instance still finds
+     the visitor instead of answering "Renter not found". */
+  (function () {
+    var api = K.api;
+    if (!api || api.__renterWrapped) return;
+    var wrapped = function (path, body) {
+      var b = body;
+      if (b && typeof b === 'object' && b.customer_id !== undefined && b.customer_id !== null && !b.renter) {
+        var held = SD.localRenter(b.customer_id);
+        if (held) b = Object.assign({}, b, {renter: held});
+      }
+      var p = api(path, b);
+      if (path === 'register' && p && p.then) return p.then(function (res) { SD.putRenter(res); return res; });
+      return p;
+    };
+    wrapped.__renterWrapped = true;
+    K.api = wrapped;
+  })();
   SD.myTrips = function (r) {
     var seen = {}, up = ((r && r.upcoming) || []).slice(), past = ((r && r.past) || []).slice();
     up.concat(past).forEach(function (b) { seen[b.id] = 1; });
