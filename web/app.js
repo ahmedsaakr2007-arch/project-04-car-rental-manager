@@ -53,7 +53,12 @@
         box.appendChild(h('div', {class: 'stack'}, K.field('Full name', f.name), K.field('Email', f.email), h('div', {class: 'grid cols-2'}, K.field('Phone', f.phone), K.field('Country', f.country)),
           h('div', {class: 'grid cols-2'}, K.field('Licence number', f.licence), K.field('Licence expiry', f.expiry)), K.field('Date of birth', f.birth),
           K.btn('Create my account', 'primary big', function () {
-            A('register', {name: f.name.value, email: f.email.value, phone: f.phone.value, licence: f.licence.value, expiry: f.expiry.value, birth: f.birth.value, country: f.country.value}).then(enter).catch(K.fail);
+            A('register', {name: f.name.value, email: f.email.value, phone: f.phone.value, licence: f.licence.value, expiry: f.expiry.value, birth: f.birth.value, country: f.country.value}).then(function (r) {
+              /* Keep the new renter in this browser as well as in the reply: the
+                 booking may land on an instance that never saw the signup. */
+              SD.putRenter({id: r.id, name: r.name, email: r.email, phone: r.phone, licence: f.licence.value, expiry: f.expiry.value, birth: f.birth.value, country: f.country.value});
+              enter(r);
+            }).catch(K.fail);
           })));
       }
     }
@@ -214,6 +219,7 @@
       var st = {plan: c.plans[0].id, extras: {}, delivery: false, promo: '', method: 'card', pick: c.branch_id, ret: c.branch_id, note: ''};
       var sum = h('div'), body = h('div');
       function payload() { return {car_id: c.id, start: t.start, end: t.end, start_time: t.pick, end_time: t.ret, customer_id: SD.cid(), promo: st.promo, insurance_id: st.plan, delivery: st.delivery, pickup_branch: st.pick, return_branch: st.ret,
+        renter: SD.localRenter(SD.cid()),
         extras: Object.keys(st.extras).filter(function (k) { return st.extras[k] > 0; }).map(function (k) { return {id: +k, quantity: st.extras[k]}; })}; }
       var btn = K.btn('Confirm and pay', 'primary big', function () {
         var p = payload(); p.method = st.method; p.note = st.note;
