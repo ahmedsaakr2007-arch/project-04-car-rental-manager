@@ -100,6 +100,39 @@ class DriveHub:
         c["tier"] = tier_of(c["points"])
         return c
 
+    def ensure_customer(self, cid: int | None, renter: dict[str, Any] | None) -> dict[str, Any]:
+        """The demo runs several instances and each has its own copy of the seed, so a
+        renter registered by one request can be missing from the next one. The
+        browser keeps the renter it created and sends it with the quote and the
+        booking, so the instance taking the booking creates the renter here
+        instead of turning the visitor away."""
+        row = self.db.row("SELECT * FROM customers WHERE id = ?", [cid]) if cid else None
+        if row:
+            row["tier"] = tier_of(row["points"])
+            return row
+        email = str((renter or {}).get("email", "")).strip().lower()
+        if not email:
+            raise ValidationError("Renter not found")
+        row = self.db.row("SELECT * FROM customers WHERE lower(email) = ?", [email])
+        if row:
+            row["tier"] = tier_of(row["points"])
+            return row
+        try:
+            born = iso(parse(str((renter or {}).get("birth") or "1995-01-01")))
+        except (ValueError, TypeError):
+            born = "1995-01-01"
+        new_id = self.db.insert("customers", {
+            "name": str((renter or {}).get("name") or email.split("@")[0]).strip() or "Demo renter",
+            "email": email,
+            "phone": str((renter or {}).get("phone") or ""),
+            "license_no": str((renter or {}).get("licence") or "DEMO-00000"),
+            "license_expiry": str((renter or {}).get("expiry") or iso(self.clock() + timedelta(days=365))),
+            "country": str((renter or {}).get("country") or "Egypt"),
+            "birth_date": born, "points": 0, "verified": 1, "blocked": 0, "joined": self.today()})
+        row = self.db.row("SELECT * FROM customers WHERE id = ?", [new_id])
+        row["tier"] = tier_of(row["points"])
+        return row
+
     def _booking(self, bid: int) -> dict[str, Any]:
         b = self.db.row("SELECT * FROM bookings WHERE id = ?", [bid])
         if not b:
@@ -209,7 +242,7 @@ class DriveHub:
 
     def quote(self, car_id: int, start: str, end: str, promo: str = "", customer_id: int | None = None, extras: list[dict[str, Any]] | None = None,
               insurance_id: int | None = None, delivery: bool = False, pickup_branch: int | None = None, return_branch: int | None = None,
-              start_time: str = "09:00", end_time: str = "09:00") -> dict[str, Any]:
+              start_time: str = "09:00", end_time: str = "09:00", renter: dict[str, Any] | None = None) -> dict[str, Any]:
         car = self._car(car_id)
         s, e, n = self._range(start, end)
         st, et = self._times(start_time, end_time)
@@ -224,7 +257,7 @@ class DriveHub:
             d1 = money(base * pct_long)
             disc += d1
             lines.append({"label": "Long rental discount", "amount": -d1, "pct": pct_long})
-        cust = self._customer(customer_id) if customer_id else None
+        cust = self.ensure_customer(customer_id, renter) if customer_id else None
         if cust:
             loy = tier_discount(cust["points"])
             if loy:
@@ -296,13 +329,15 @@ class DriveHub:
 
     def book(self, car_id: int, customer_id: int, start: str, end: str, promo: str = "", extras: list[dict[str, Any]] | None = None,
              insurance_id: int | None = None, delivery: bool = False, pickup_branch: int | None = None, return_branch: int | None = None,
-             method: str = "card", channel: str = "web", note: str = "", start_time: str = "09:00", end_time: str = "09:00") -> dict[str, Any]:
+             method: str = "card", channel: str = "web", note: str = "", start_time: str = "09:00", end_time: str = "09:00",
+             renter: dict[str, Any] | None = None) -> dict[str, Any]:
         car = self._car(car_id)
         s, e, n = self._range(start, end)
         st, et = self._times(start_time, end_time)
         if s < self.clock():
             raise ValidationError("Pick-up cannot be in the past")
-        cust = self._customer(customer_id)
+        cust = self.ensure_customer(customer_id, renter)
+        customer_id = cust["id"]
         self._check_renter(cust, s, e)
         if car["status"] != "active":
             raise ValidationError("This car is not available for rent")
