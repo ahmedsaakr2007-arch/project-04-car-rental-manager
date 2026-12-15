@@ -1,5 +1,13 @@
 # Drivo - Car Rental Manager
 
+## Hosted demo
+Live at https://drivo-murex.vercel.app/ - no install.
+The hosted demo seeds its database per instance, so it shows the screens with made-up
+data and keeps your own choices in your browser.
+No card is charged; the deposit is a demo figure.
+Running it locally gives the desktop window and a real SQLite file in the project folder.
+Every car, renter and price in the demo is invented.
+
 Python app for car rental: search, bookings with protection plans, pick-up and return checks, fleet calendar.
 
 ## Run
