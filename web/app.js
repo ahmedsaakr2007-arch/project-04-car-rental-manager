@@ -194,6 +194,7 @@
       var heart = h('button', {class: 'icon-btn', 'aria-label': 'Save', onclick: function () { A('favorite', {cid: SD.cid(), car_id: c.id}).then(function () { c.saved = !c.saved; heart.classList.toggle('on', c.saved); }); }}, K.icon('heart', 20));
       if (c.saved) heart.classList.add('on');
       var box = h('aside', {class: 'bookbox'}, h('div', {class: 'big-price'}, h('b', null, K.money(c.daily_price)), h('small', null, 'base rate per day')), h('div', {class: 'dates'}, h('label', null, h('span', null, 'Pick-up'), sIn), h('label', null, h('span', null, 'Time'), pIn), h('label', null, h('span', null, 'Return'), eIn), h('label', null, h('span', null, 'Time'), rIn)), qbox, btn,
+        h('div', {class: 'hint-line'}, 'This booking is not real: no car will be held.'),
         h('div', {class: 'hint-line'}, 'You will not be charged until you confirm.'));
       var specs = [['seat', SD.spec(c.seats, 'seat'), 'Capacity'], ['gear', c.transmission, 'Gearbox'], ['fuel', c.fuel, 'Fuel'], ['door', SD.spec(c.doors, 'door'), c.body], ['gauge', K.num(c.mileage) + ' km', 'Odometer'], ['pin', c.branch.city, c.branch.name]];
       var left = h('div', null, h('h1', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'sub'}, SD.stars(c.rating), h('span', null, c.reviews + ' reviews'), h('span', null, c.trips + ' trips'), c.instant ? h('span', {class: 'allstar'}, K.icon('bolt', 14), 'Instant Book') : null, heart),
