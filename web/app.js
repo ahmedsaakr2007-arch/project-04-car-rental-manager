@@ -7,7 +7,7 @@
     gear: 'M6 4v16M18 4v16M6 12h12M6 4a2 2 0 100 .01M18 4a2 2 0 100 .01M6 20a2 2 0 100 .01', seat: 'M7 3v9a3 3 0 003 3h6l3 6M7 12H4M10 15v6', door: 'M5 3h10l4 4v14H5zM15 3v4h4M9 13h2', shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', pin: 'M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', bolt: 'M13 2L4 14h7l-1 8 9-12h-7z', chat: 'M4 5h16v11H9l-5 4z', logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9', chevr: 'M9 5l7 7-7 7'};
   Object.keys(ICO).forEach(function (k) { K.registerIcon(k, ICO[k]); });
   var BODIES = ['Sedan', 'Hatchback', 'SUV', 'Van', 'Convertible', 'Truck', 'Sports'];
-  SD.RENTER_NAV = [['explore', 'search', 'Explore'], ['trips', 'car', 'My trips'], ['saved', 'heart', 'Saved'], ['inbox', 'chat', 'Inbox'], ['profile', 'user', 'Profile'], ['settings', 'cog', 'Settings']];
+  SD.RENTER_NAV = [['explore', 'search', 'Explore'], ['trips', 'car', 'Trips'], ['saved', 'heart', 'Saved'], ['inbox', 'chat', 'Inbox'], ['profile', 'user', 'Profile'], ['settings', 'cog', 'Settings']];
   SD.load = function (p, b) { return (b === undefined ? A(p) : A(p, b)).catch(function (e) { K.fail(e); throw e; }); };
   SD.post = function (p, b, ok) { return A(p, b).then(function (r) { if (ok) K.toast(ok); K.refresh(); return r; }).catch(K.fail); };
   SD.d = function (iso) { return K.date(iso.slice(0, 10), {month: 'short', day: 'numeric'}); };
