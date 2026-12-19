@@ -63,8 +63,9 @@
       }
     }
     paintTabs(); paint();
-    var hero = SD.carArt({body: 'SUV', color_hex: '#7c5cff', scene: 'city', make: 'Drivo', model: 'SUV'}, {variant: 1});
-    g.appendChild(h('div', {class: 'gate-art'}, h('div', {class: 'hero-car'}, hero), h('h1', null, 'Rent the perfect car'),
+    g.appendChild(h('div', {class: 'gate-art'},
+      h('img', {class: 'hero-photo', src: 'img/cars/suv-5.jpg', alt: 'A rental SUV on an open road at dusk'}),
+      h('h1', null, 'Rent the perfect car'),
       h('p', null, 'Pick a car you like, choose your dates and drive away. Cars from five branches, one clear price.'),
       h('div', {class: 'perks'}, h('span', null, 'Instant booking'), h('span', null, 'Free cancellation'), h('span', null, 'Insurance included'))));
     g.appendChild(h('div', {class: 'gate-form'}, h('span', {class: 'brandmark'}, h('i', null, K.icon('car', 20)), 'Drivo'),
@@ -88,11 +89,12 @@
 
   /* ------------------------------------------------------------ search popover */
   SD.pillText = function () {
-    var t = trip(), narrow = (window.innerWidth || 999) < 520;
+    var t = trip(), w = window.innerWidth || 999, narrow = w < 520, mid = w < 1500;
     /* On a phone the times do not fit beside the branch, and a pill that reads
-       "Jan 14 ..." is worse than one that leaves the times out. */
-    var a = narrow ? SD.d(t.start) : SD.d(t.start) + ' ' + t.pick;
-    var b = narrow ? SD.d(t.end) : SD.d(t.end) + ' ' + t.ret;
+       "Jan 14 ..." is worse than one that leaves the times out. On a laptop the
+       row is tighter than a 27-inch screen, so the times step out there too. */
+    var a = narrow ? SD.d(t.start) : SD.d(t.start) + (mid ? '' : ' ' + t.pick);
+    var b = narrow ? SD.d(t.end) : SD.d(t.end) + (mid ? '' : ' ' + t.ret);
     return [a + ' - ' + b, t.q || 'Anywhere'];
   };
   SD.openSearch = function () {
