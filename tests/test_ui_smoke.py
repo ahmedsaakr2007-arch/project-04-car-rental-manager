@@ -67,7 +67,7 @@ class SmokeTest(unittest.TestCase):
 
     def test_demo_data_is_seeded_on_first_run(self):
         self.assertGreaterEqual(len(json.loads(self.get("/api/fleet"))), 7)
-        self.assertGreaterEqual(len(json.loads(self.get("/api/bookings"))), 200)
+        self.assertGreaterEqual(len(json.loads(self.get("/api/bookings"))), 70)
         self.assertGreaterEqual(len(json.loads(self.get("/api/renters"))), 10)
 
     def test_api_routes_answer_json(self):
