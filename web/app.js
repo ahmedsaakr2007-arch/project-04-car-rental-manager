@@ -112,11 +112,29 @@
   function carCard(c, t) {
     var heart = h('button', {class: 'heart' + (c.saved ? ' on' : ''), 'aria-label': 'Save', onclick: function (ev) {
       ev.stopPropagation(); A('favorite', {cid: SD.cid(), car_id: c.id}).then(function (r) { c.saved = !c.saved; heart.classList.toggle('on', c.saved); }).catch(K.fail); }}, K.icon('heart', 18));
-    var photo = h('div', {class: 'photo'}, SD.carArt(c), heart, c.great_deal ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Great deal') : (c.instant ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Instant Book') : null));
+    /* A real photograph of the exact car the listing names. See web/img/cars/CREDITS.md
+       for the source and licence of every file; the drawn scene is only a fallback for a
+       listing that has no photograph yet. */
+    var PHOTO = {
+      'City hatchback or similar': 'img/cars/hatchback-1.jpg',
+      'Compact SUV or similar': 'img/cars/suv-1.jpg',
+      'Mid-size SUV or similar': 'img/cars/suv-2.jpg',
+      'Performance coupe or similar': 'img/cars/sports-2.jpg',
+      'Premium SUV or similar': 'img/cars/suv-5.jpg',
+      'Sport hatchback or similar': 'img/cars/hatchback-4.jpg',
+      'Sports coupe or similar': 'img/cars/sports-1.jpg'
+    };
+    /* the catalogue is named by the class of car the photograph shows, so no year is claimed */
+    var name = c.make + ' ' + c.model;
+    var art = PHOTO[c.make + ' ' + c.model] ? h('img', {class: 'carphoto', src: PHOTO[c.make + ' ' + c.model], alt: c.make + ' ' + c.model, loading: 'lazy'}) : SD.carArt(c);
+    var photo = h('div', {class: 'photo'}, art, heart, c.great_deal ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Great deal') : (c.instant ? h('span', {class: 'tag'}, K.icon('bolt', 14), 'Instant Book') : null));
     return h('article', {class: 'carcard', tabindex: '0', onclick: function () { SD.go('car', c.id); }, onkeydown: function (e) { if (e.key === 'Enter') SD.go('car', c.id); }}, photo,
-      h('div', null, h('h4', null, c.make + ' ' + c.model + ' ' + c.year), h('div', {class: 'meta'}, SD.stars(c.rating), h('span', null, c.trips + ' trips'), h('span', null, c.branch_name)), h('div', {class: 'card-specs'}, h('span', null, c.body), h('span', null, SD.spec(c.seats, 'seat')), h('span', null, c.transmission))),
-      h('div', {class: 'price-line'}, h('b', null, K.money(c.price)), h('small', null, 'per day'), h('small', null, c.total ? K.money(c.total) + ' total' : '')));
+      h('div', {class: 'body'},
+        h('h4', null, name),
+        h('div', {class: 'meta'}, SD.stars(c.rating), h('span', {class: 'sep'}, null), h('span', null, c.branch_name), h('span', {class: 'sep'}, null), h('span', null, c.seats + ' seats')),
+        h('div', {class: 'price-line'}, h('div', {class: 'amount'}, h('b', null, K.money(c.price)), h('small', null, ' / day')), h('span', {class: 'pill'}, 'View car', K.icon('chevr', 14)))));
   }
+
   G.explore = function (root) {
     var t = trip(); K.loading(root);
     A('branches').then(function (bl) { SD.branchList = bl; SD.paintPill(); });
@@ -124,7 +142,8 @@
     A('explore?' + params).then(function (cars) {
       K.clear(root);
       var chips = h('div', {class: 'chipbar'}, h('button', {class: 'bodychip' + (!F.body ? ' on' : ''), onclick: function () { F.body = ''; K.refresh(); }}, K.icon('car', 26), 'All'),
-        BODIES.map(function (b) { return h('button', {class: 'bodychip' + (F.body === b ? ' on' : ''), onclick: function () { F.body = b; K.refresh(); }}, SD.bodyIcon(b), b); }));
+        /* the chips offer only the body types the catalogue actually has */
+        Object.keys(cars.reduce(function (a, x) { a[x.body] = 1; return a; }, {})).map(function (b) { return h('button', {class: 'bodychip' + (F.body === b ? ' on' : ''), onclick: function () { F.body = b; K.refresh(); }}, SD.bodyIcon(b), b); }));
       function sel(opts, key, label) { var s = K.select(opts, F[key], {'aria-label': label}); s.addEventListener('change', function () { F[key] = key === 'seats' || key === 'max' ? +s.value : s.value; K.refresh(); }); return s; }
       var filters = h('div', {class: 'filters'}, sel([['', 'Any gearbox'], ['Automatic', 'Automatic'], ['Manual', 'Manual']], 'trans', 'Gearbox'),
         sel([['', 'Any fuel'], ['Petrol', 'Petrol'], ['Diesel', 'Diesel'], ['Hybrid', 'Hybrid'], ['Electric', 'Electric']], 'fuel', 'Fuel'),

@@ -31,32 +31,13 @@ FEATURES = [("Bluetooth", "phone"), ("Apple CarPlay", "phone"), ("Android Auto",
             ("Keyless entry", "key"), ("Pet friendly", "paw"), ("All-wheel drive", "wheel"), ("Leather seats", "star"), ("Lane assist", "shield")]
 
 CARS = [
-    ("Kia", "Picanto", 2024, "Hatchback", "Automatic", "Petrol", 4, 5, 26, "Sky blue", "#4aa3ff", "city", 0, 1, 1),
-    ("Hyundai", "i20", 2023, "Hatchback", "Manual", "Petrol", 5, 5, 30, "Red", "#e5384f", "city", 2, 1, 1),
-    ("Toyota", "Yaris", 2024, "Hatchback", "Automatic", "Petrol", 5, 5, 32, "White", "#f4f5f7", "coast", 1, 1, 1),
-    ("Volkswagen", "Golf", 2023, "Hatchback", "Automatic", "Petrol", 5, 5, 44, "Graphite", "#4b5563", "city", 3, 1, 0),
-    ("Toyota", "Corolla", 2024, "Sedan", "Automatic", "Hybrid", 5, 4, 40, "Silver", "#c3c9d4", "city", 0, 1, 1),
-    ("Hyundai", "Elantra", 2025, "Sedan", "Automatic", "Petrol", 5, 4, 42, "Midnight blue", "#1e2f6b", "coast", 2, 1, 0),
-    ("Honda", "Civic", 2023, "Sedan", "Automatic", "Petrol", 5, 4, 46, "Pearl white", "#eef0f4", "city", 1, 0, 1),
-    ("Mercedes-Benz", "C200", 2024, "Sedan", "Automatic", "Petrol", 5, 4, 98, "Obsidian black", "#15161b", "city", 0, 0, 1),
-    ("BMW", "320i", 2024, "Sedan", "Automatic", "Petrol", 5, 4, 96, "Mineral grey", "#7a8191", "desert", 3, 0, 1),
-    ("Tesla", "Model 3", 2025, "Sedan", "Automatic", "Electric", 5, 4, 92, "Deep red", "#a3162a", "city", 1, 1, 1),
-    ("Nissan", "Qashqai", 2024, "SUV", "Automatic", "Petrol", 5, 5, 58, "Copper", "#b5651d", "desert", 3, 1, 0),
-    ("Kia", "Sportage", 2025, "SUV", "Automatic", "Petrol", 5, 5, 62, "Forest green", "#2f6b4f", "coast", 4, 1, 1),
-    ("Toyota", "RAV4 Hybrid", 2025, "SUV", "Automatic", "Hybrid", 5, 5, 74, "Lunar silver", "#b9bfc9", "desert", 4, 1, 1),
-    ("Hyundai", "Tucson", 2024, "SUV", "Automatic", "Diesel", 5, 5, 60, "Teal", "#17808a", "coast", 2, 1, 0),
-    ("Jeep", "Wrangler", 2023, "SUV", "Manual", "Petrol", 4, 4, 110, "Sand", "#d3b27a", "desert", 4, 0, 0),
-    ("Land Rover", "Evoque", 2024, "SUV", "Automatic", "Petrol", 5, 5, 135, "Santorini black", "#1b1d22", "city", 0, 0, 1),
-    ("Toyota", "Land Cruiser", 2024, "SUV", "Automatic", "Diesel", 7, 5, 160, "Pearl white", "#f2f2ee", "desert", 4, 0, 1),
-    ("Toyota", "Hiace", 2023, "Van", "Manual", "Diesel", 9, 4, 85, "White", "#f4f5f7", "city", 1, 1, 1),
-    ("Kia", "Carnival", 2024, "Van", "Automatic", "Diesel", 7, 5, 95, "Dark blue", "#27365f", "coast", 3, 1, 1),
-    ("Mini", "Cooper Convertible", 2024, "Convertible", "Automatic", "Petrol", 4, 2, 88, "British green", "#1f5b3c", "coast", 2, 1, 0),
-    ("Ford", "Mustang Convertible", 2023, "Convertible", "Automatic", "Petrol", 4, 2, 150, "Competition orange", "#ff7a1a", "desert", 4, 0, 0),
-    ("Toyota", "Hilux", 2024, "Truck", "Manual", "Diesel", 5, 4, 78, "Grey", "#6b7280", "desert", 3, 1, 0),
-    ("Ford", "Ranger", 2024, "Truck", "Automatic", "Diesel", 5, 4, 82, "Blue", "#2b5fd9", "desert", 4, 1, 0),
-    ("Chevrolet", "Camaro", 2023, "Sports", "Automatic", "Petrol", 4, 2, 175, "Yellow", "#f5c518", "city", 0, 0, 0),
-    ("Audi", "TT", 2023, "Sports", "Automatic", "Petrol", 4, 2, 130, "Nardo grey", "#8b9099", "coast", 2, 0, 0),
-    ("Porsche", "911 Carrera", 2024, "Sports", "Automatic", "Petrol", 4, 2, 320, "Guards red", "#d00f1e", "city", 0, 0, 0),
+    ("Compact SUV", "or similar", 0, "SUV", "Automatic", "Petrol", 5, 5, 58, "Silver", "#c3c9d4", "coast", 3, 1, 1),
+    ("Mid-size SUV", "or similar", 0, "SUV", "Automatic", "Diesel", 5, 5, 74, "Grey", "#7a8191", "coast", 4, 1, 1),
+    ("Premium SUV", "or similar", 0, "SUV", "Automatic", "Petrol", 5, 5, 135, "Silver", "#b9bfc9", "desert", 0, 0, 1),
+    ("City hatchback", "or similar", 0, "Hatchback", "Automatic", "Petrol", 5, 5, 32, "Black", "#15161b", "city", 1, 1, 1),
+    ("Sport hatchback", "or similar", 0, "Hatchback", "Automatic", "Petrol", 5, 5, 44, "Black", "#15161b", "city", 3, 1, 1),
+    ("Sports coupe", "or similar", 0, "Sports", "Automatic", "Petrol", 4, 2, 175, "Black", "#15161b", "city", 0, 1, 1),
+    ("Performance coupe", "or similar", 0, "Sports", "Automatic", "Petrol", 4, 2, 130, "Graphite", "#4b5563", "coast", 2, 1, 1),
 ]
 
 EXTRAS = [("Child seat", 5, "day", "users"), ("GPS navigator", 4, "day", "map"), ("Additional driver", 8, "day", "user"), ("Wi-Fi hotspot", 6, "day", "globe"),
@@ -123,7 +104,7 @@ def seed(path: str | None = None, rng_seed: int = 4) -> None:
                                  "make": make, "model": model, "year": year, "body": body, "transmission": trans, "fuel": fuel, "seats": seats, "doors": doors,
                                  "daily_price": price, "color": colour, "color_hex": hexv, "scene": scene, "mileage": km, "last_service_km": km - rnd.randint(1000, 8500),
                                  "status": "active", "branch_id": branch + 1, "instant": instant, "delivery": delivery,
-                                 "description": f"{year} {make} {model} in {colour.lower()}. {fuel} engine, {trans.lower()} gearbox, {seats} seats. Cleaned and checked before every rental."})
+                                 "description": f"{make}. {fuel} engine, {trans.lower()} gearbox, {seats} seats. Cleaned and checked before every rental."})
         n = rnd.randint(5, 9) + (3 if body in ("SUV", "Sedan") else 0)
         for f in rnd.sample(feat_ids, n):
             db.run("INSERT OR IGNORE INTO car_features (car_id, feature_id) VALUES (?, ?)", [cid, f])
@@ -135,8 +116,8 @@ def seed(path: str | None = None, rng_seed: int = 4) -> None:
     db.run("UPDATE customers SET verified = 0 WHERE email = 'tarek.samy@mail.test'")
     db.run("UPDATE customers SET blocked = 1 WHERE email = 'ivan.petrov@mail.test'")
     ok_renters = [r for r in db.rows("SELECT * FROM customers WHERE blocked = 0 AND verified = 1 AND license_expiry > ?", [iso(today + timedelta(days=150))])]
-    workshop_car = cars[7]["id"]
-    service_car = cars[12]["id"]
+    workshop_car = cars[3]["id"]
+    service_car = cars[5]["id"]
 
     def at(d: date) -> None:
         hub.clock = lambda: d
