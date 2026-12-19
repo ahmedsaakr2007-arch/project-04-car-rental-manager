@@ -404,7 +404,7 @@ body { background: var(--page-bg); }
   .dmain { padding: 16px 12px calc(88px + env(safe-area-inset-bottom)); }
   .gate-art { padding: 26px 20px 30px; }
   .gate-art .hero-photo { object-position: center 72%; }
-  .gate-art::after { background: linear-gradient(180deg, rgba(9, 9, 14, .52) 0%, rgba(9, 9, 14, .58) 52%, rgba(9, 9, 14, .93) 100%); }
+  .gate-art::after { background: linear-gradient(180deg, rgba(9, 9, 14, .66) 0%, rgba(9, 9, 14, .62) 52%, rgba(9, 9, 14, .94) 100%); }
   .gate-art h1 { font-size: 34px; }
   .mapside { height: auto; aspect-ratio: 4 / 3; }
   .rnav a { min-height: 44px; }
