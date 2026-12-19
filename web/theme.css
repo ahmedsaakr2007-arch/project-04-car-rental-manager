@@ -359,7 +359,7 @@ body { background: var(--page-bg); }
 /* The avatar and name are the profile link on anything wider than the phone bar. */
 @media (min-width: 761px) { .rnav a[data-page=profile] { display: none; } }
 /* Saved and Inbox keep their icons and their labels go to the accessible name. */
-@media (max-width: 1280px) {
+@media (min-width: 761px) and (max-width: 1280px) {
   .rnav a[data-page=saved] .nav-label, .rnav a[data-page=inbox] .nav-label { display: none; }
   .rnav a[data-page=saved], .rnav a[data-page=inbox] { padding-inline: 8px; }
 }
@@ -385,6 +385,7 @@ body { background: var(--page-bg); }
   .pill-search i { flex: none; }
   .rnav { position: fixed; bottom: var(--demo-bar-h, 0px); inset-inline: 0; z-index: 60; background: var(--card); border-top: 1px solid var(--line); justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   .rnav a { flex-direction: column; gap: 2px; font-size: 14px; padding: 4px 6px; border-radius: 12px; }
+  .brand-text { display: none; }
   .who span:not(.avatar) { display: none; }
   .rmain { padding: 14px 12px 100px; }
   .gallery { grid-template-columns: 1fr; grid-template-rows: 1fr; height: 220px; }
@@ -417,3 +418,10 @@ body { background: var(--page-bg); }
 .contract b { display: block; }
 .contract small { display: block; color: var(--muted); font-size: 14px; }
 .contract .lines { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+
+@media (max-width: 400px) {
+  .pill-search span:nth-child(3) { display: none; }
+}
+@media (max-width: 360px) {
+  .theme-btn { display: none; }
+}

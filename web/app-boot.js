@@ -23,9 +23,9 @@
     if (!desk) {
       var bar = $('#rbar'); K.clear(bar);
       var pill = h('button', {class: 'pill-search', id: 'pill', type: 'button', 'aria-label': 'Search cars', onclick: SD.openSearch});
-      bar.appendChild(h('div', {class: 'rbar-in'}, h('span', {class: 'brandmark'}, h('i', null, K.icon('car', 18)), 'Drivo'), pill,
+      bar.appendChild(h('div', {class: 'rbar-in'}, h('span', {class: 'brandmark'}, h('i', null, K.icon('car', 18)), h('span', {class: 'brand-text'}, 'Drivo')), pill,
         h('nav', {class: 'rnav'}, nav().filter(function (n) { return n[0] !== 'settings'; }).map(function (n) { return h('a', {'data-page': n[0], 'aria-label': n[2], title: n[2], onclick: function () { SD.go(n[0]); }}, K.icon(n[1], 16), h('span', {class: 'nav-label'}, n[2])); })),
-        K.langPicker(), K.themeButton(), h('button', {class: 'who', type: 'button', 'aria-label': 'Your profile', onclick: function () { SD.go('profile'); }}, K.avatar(me.name, 32), h('span', null, me.name)),
+        K.langPicker(), (function () { var t = K.themeButton(); t.classList.add('theme-btn'); return t; })(), h('button', {class: 'who', type: 'button', 'aria-label': 'Your profile', onclick: function () { SD.go('profile'); }}, K.avatar(me.name, 32), h('span', null, me.name)),
         h('button', {class: 'icon-btn', 'aria-label': 'Sign out', title: 'Sign out', onclick: signOut}, K.icon('logout', 20))));
       SD.paintPill();
       A('profile?cid=' + me.id).then(function (pr) { if (pr.unread) { var a = $('[data-page=inbox]'); if (a) a.appendChild(h('span', {class: 'dot'}, String(Math.min(pr.unread, 99)))); } }).catch(function () {});
