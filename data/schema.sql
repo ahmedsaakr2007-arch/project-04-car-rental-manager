@@ -68,7 +68,7 @@ CREATE TABLE car_features (
 CREATE TABLE customers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
-    email TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL,
     phone TEXT NOT NULL,
     license_no TEXT NOT NULL,
     license_expiry TEXT NOT NULL,
@@ -77,7 +77,8 @@ CREATE TABLE customers (
     points INTEGER NOT NULL DEFAULT 0,
     verified INTEGER NOT NULL DEFAULT 1,
     blocked INTEGER NOT NULL DEFAULT 0,
-    joined TEXT NOT NULL
+    joined TEXT NOT NULL,
+    owner TEXT NOT NULL DEFAULT ''   -- '' = the demo's own data, else a visitor id
 );
 
 CREATE TABLE insurance_plans (
@@ -147,6 +148,7 @@ CREATE TABLE bookings (
     note TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     returned_at TEXT,
+    owner TEXT NOT NULL DEFAULT '',  -- '' = the demo's own data, else a visitor id
     CHECK (end_date > start_date)
 );
 
@@ -229,3 +231,7 @@ CREATE TABLE messages (
 
 CREATE INDEX idx_bookings_car ON bookings(car_id, start_date, end_date);
 CREATE INDEX idx_bookings_customer ON bookings(customer_id);
+
+-- One customer record per email per visitor: two visitors may type the same
+-- email without colliding.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_customers_email_owner ON customers(email, owner);

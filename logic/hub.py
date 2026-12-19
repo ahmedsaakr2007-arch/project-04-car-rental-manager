@@ -347,7 +347,7 @@ class DriveHub:
         if self._in_workshop(car_id, iso(s), iso(e)):
             raise ValidationError("This car is in the workshop on these dates")
         q = self.quote(car_id, iso(s), iso(e), promo, customer_id, extras, insurance_id, delivery, pickup_branch, return_branch, st, et)
-        code = f"DRV-{48000 + self.db.value('SELECT COALESCE(MAX(id),0)+1 FROM bookings', default=1)}"
+        code = f"DRV-{48000 + self.db.value('SELECT COALESCE(MAX(id),0)+1 FROM bookings -- global', default=1)}"
         bid = self.db.insert("bookings", {
             "code": code, "car_id": car_id, "customer_id": customer_id, "pickup_branch": q["pickup_branch"], "return_branch": q["return_branch"],
             "start_date": iso(s), "end_date": iso(e), "start_time": st, "end_time": et, "status": "booked", "insurance_id": q["plan_id"], "promo_code": q["promo"] or None,
@@ -475,7 +475,7 @@ class DriveHub:
         self._check_renter(cust, self.clock(), parse(b["end_date"]))
         if car["status"] != "active" or self._in_workshop(car["id"], t, b["end_date"]):
             raise ValidationError("This car is in the workshop")
-        if self.db.value("SELECT COUNT(*) FROM bookings WHERE car_id = ? AND status = 'active'", [car["id"]]):
+        if self.db.value("SELECT COUNT(*) FROM bookings WHERE car_id = ? AND status = 'active' -- global", [car["id"]]):
             raise ValidationError("The car is still out with another renter")
         if self.db.value("SELECT COALESCE(SUM(amount),0) FROM payments WHERE booking_id = ? AND kind = 'deposit'", [bid]) < b["deposit"] - 0.001:
             raise ValidationError("The deposit must be paid before pick-up")
@@ -590,6 +590,7 @@ class DriveHub:
         return {"saved": True}
 
     def saved(self, cid: int) -> list[dict[str, Any]]:
+        self._customer(cid)
         return self.explore(cid, saved_only=True)
 
     def inbox(self, cid: int) -> list[dict[str, Any]]:
@@ -668,7 +669,7 @@ class DriveHub:
             car["price"] = price
             car["total"] = money(price * n) if dated else None
             car["saved"] = car["id"] in favs
-            car["trips"] = self.db.value("SELECT COUNT(*) FROM bookings WHERE car_id = ? AND status = 'returned'", [car["id"]])
+            car["trips"] = self.db.value("SELECT COUNT(*) FROM bookings WHERE car_id = ? AND status = 'returned' -- global", [car["id"]])
             car["features"] = [f["name"] for f in self._features(car["id"])][:4]
             car["great_deal"] = price < car["daily_price"] * 0.98 or (car["rating"] >= 4.8 and car["trips"] >= 4)
             out.append(car)
@@ -685,7 +686,7 @@ class DriveHub:
         car["features"] = self._features(car_id)
         car["reviews_list"] = self.db.rows("SELECT r.rating, r.comment, r.created_on, cu.name FROM reviews r JOIN customers cu ON cu.id = r.customer_id WHERE r.car_id = ? ORDER BY r.id DESC LIMIT 8", [car_id])
         car["saved"] = bool(cid and self.db.row("SELECT 1 AS x FROM favorites WHERE customer_id = ? AND car_id = ?", [cid, car_id]))
-        car["trips"] = self.db.value("SELECT COUNT(*) FROM bookings WHERE car_id = ? AND status = 'returned'", [car_id])
+        car["trips"] = self.db.value("SELECT COUNT(*) FROM bookings WHERE car_id = ? AND status = 'returned' -- global", [car_id])
         car["plans"] = self.db.rows("SELECT * FROM insurance_plans ORDER BY per_day")
         car["extras_list"] = self.db.rows("SELECT * FROM extras WHERE active = 1 ORDER BY id")
         car["branches"] = self.db.rows("SELECT id, name, city FROM branches ORDER BY id")
@@ -703,7 +704,7 @@ class DriveHub:
         y, m = int(month[:4]), int(month[5:7])
         d = date(y, m, 1)
         out: dict[str, Any] = {}
-        busy = self.db.rows("SELECT start_date, end_date FROM bookings WHERE car_id = ? AND status IN ('booked','active')", [car_id])
+        busy = self.db.rows("SELECT start_date, end_date FROM bookings WHERE car_id = ? AND status IN ('booked','active') -- global", [car_id])
         work = self.db.rows("SELECT start_date, end_date FROM maintenance WHERE car_id = ? AND status != 'done'", [car_id])
         while d.month == m:
             k = iso(d)
@@ -750,7 +751,7 @@ class DriveHub:
         t = self.today()
         td = self.clock()
         cars = self.db.value("SELECT COUNT(*) FROM cars WHERE status != 'retired'")
-        out_now = self.db.value("SELECT COUNT(*) FROM bookings WHERE status = 'active'")
+        out_now = self.db.value("SELECT COUNT(*) FROM bookings WHERE status = 'active' -- global")
         workshop = self.db.value("SELECT COUNT(*) FROM cars WHERE status = 'maintenance'")
         cols = "cu.name AS renter, c.make, c.model, c.plate, c.color_hex, c.body"
         pick = self.db.rows(f"SELECT b.id, b.code, b.start_date, {cols} FROM bookings b JOIN customers cu ON cu.id = b.customer_id JOIN cars c ON c.id = b.car_id WHERE b.status = 'booked' AND b.start_date <= ? AND b.end_date >= ? ORDER BY b.start_date", [t, t])
@@ -763,7 +764,7 @@ class DriveHub:
             d = iso(td - timedelta(days=i))
             series.append({"label": d[5:], "value": money(self.db.value(f"SELECT {net} FROM payments WHERE substr(created_at,1,10) = ?", [d]))})
         by_body = self.db.rows("SELECT c.body AS label, COUNT(*) AS value FROM cars c WHERE c.status != 'retired' GROUP BY c.body ORDER BY value DESC")
-        owed = money(self.db.value("SELECT COALESCE(SUM(b.total - COALESCE((SELECT SUM(CASE WHEN p.kind='refund' THEN -p.amount ELSE p.amount END) FROM payments p WHERE p.booking_id = b.id),0)),0) FROM bookings b WHERE b.status IN ('active','returned')"))
+        owed = money(self.db.value("SELECT COALESCE(SUM(b.total - COALESCE((SELECT SUM(CASE WHEN p.kind='refund' THEN -p.amount ELSE p.amount END) FROM payments p WHERE p.booking_id = b.id),0)),0) FROM bookings b WHERE b.status IN ('active','returned') -- global"))
         due_service = self.db.rows("SELECT id, make, model, plate, mileage, last_service_km FROM cars WHERE status = 'active' AND mileage - last_service_km >= ?", [SERVICE_EVERY - 1500])
         expiring = self.db.rows("SELECT id, name, license_expiry FROM customers WHERE license_expiry BETWEEN ? AND ? ORDER BY license_expiry", [t, iso(td + timedelta(days=60))])
         return {"today": t, "fleet": cars, "out": out_now, "workshop": workshop, "available": max(0, cars - out_now - workshop),
