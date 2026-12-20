@@ -63,16 +63,22 @@
       }
     }
     paintTabs(); paint();
+    /* One surface: the photo carries the whole page, the words and the form sit
+       on it. No half-and-half split with a dividing line down the middle. */
     g.appendChild(h('div', {class: 'gate-art'},
-      h('img', {class: 'hero-photo', src: 'img/cars/suv-5.jpg', alt: 'A rental SUV on an open road at dusk'}),
-      h('h1', null, 'Rent the perfect car'),
-      h('p', null, 'Pick a car you like, choose your dates and drive away. Cars from five branches, one clear price.'),
-      h('div', {class: 'perks'}, h('span', null, 'Instant booking'), h('span', null, 'Free cancellation'), h('span', null, 'Insurance included'))));
-    g.appendChild(h('div', {class: 'gate-form'}, h('span', {class: 'brandmark'}, h('i', null, K.icon('car', 20)), 'Drivo'),
-      h('h2', null, 'Welcome back'), h('p', {class: 'sub'}, 'Log in or create an account to book a car.'), tabs, box,
-      h('div', {class: 'staff-link'}, h('div', null, h('b', null, 'I manage the fleet'), h('small', null, 'Open the fleet console for the desk team')),
-        K.btn('Fleet console', 'ghost', function () { SD.deskSignIn(); }, 'chevr')),
-      h('div', {class: 'row'}, K.langPicker(), K.themeButton())));
+      h('img', {class: 'hero-photo', src: 'img/cars/suv-5.jpg', alt: 'A rental SUV on an open road at dusk'})));
+    g.appendChild(h('div', {class: 'gate-form'},
+      h('div', {class: 'gate-intro'},
+        h('h1', null, 'Rent the perfect car'),
+        h('p', null, 'Pick a car you like, choose your dates and drive away. Cars from five branches, one clear price.'),
+        h('div', {class: 'perks'}, h('span', null, 'Instant booking'), h('span', null, 'Free cancellation'), h('span', null, 'Insurance included'))),
+      h('div', {class: 'gate-card'},
+        h('span', {class: 'brandmark'}, h('i', null, K.icon('car', 20)), 'Drivo'),
+        h('h2', null, 'Welcome back'), h('p', {class: 'sub'}, 'Log in or create an account to book a car.'),
+        tabs, box,
+        h('div', {class: 'staff-link'}, h('div', null, h('b', null, 'I manage the fleet'), h('small', null, 'Open the fleet console for the desk team')),
+          K.btn('Fleet console', 'ghost', function () { SD.deskSignIn(); }, 'chevr')),
+        h('div', {class: 'row'}, K.langPicker(), K.themeButton()))));
   };
 
   /* the desk side is a deliberate choice: a passcode step, not a stray click */
