@@ -174,7 +174,7 @@
   /* ------------------------------------------------------------ map */
   SD.map = function (cars, onPick, active) {
     var s = '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">' +
-      '<rect width="100" height="100" fill="#e8e4ff"/>' +
+      '<rect width="100" height="100" fill="#F1F0EC"/>' +
       '<path d="M0 12 Q18 20 34 14 T62 22 T100 12 L100 0 L0 0 Z" fill="#b9d8ff"/>' +
       '<path d="M70 100 Q74 78 88 72 T100 64 L100 100 Z" fill="#b9d8ff"/>' +
       '<path d="M0 70 L30 54 L46 66 L70 40 L100 50" stroke="#fff" stroke-width="3.4" fill="none"/>' +
